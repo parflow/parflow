@@ -145,6 +145,10 @@ def calculate_subsurface_storage(
       - compressible subsurface storage
         (pressure * saturation * specific storage * depth of this layer) * dx * dy
 
+    The compressible term is signed and is not clamped for negative pressures
+    (unsaturated cells). This matches ParFlow's Richards accumulation term, so
+    that the storage change closes against ParFlow's fluxes in the water balance.
+
     :param porosity: A nz-by-ny-by-nx ndarray of porosity values (bottom layer to top layer)
     :param pressure: A nz-by-ny-by-nx ndarray of pressure values (bottom layer to top layer)
     :param saturation: A nz-by-ny-by-nx ndarray of saturation values (bottom layer to top layer)
@@ -164,8 +168,10 @@ def calculate_subsurface_storage(
         :, np.newaxis, np.newaxis
     ]  # make 3d so we can broadcast the multiplication below
     incompressible = porosity * saturation * dz * dx * dy
+    # The compressible term is intentionally NOT clamped for pressure < 0.
+    # It matches the accumulation term in ParFlow's nl_function_eval.c and is
+    # a signed storage contribution, needed for water-balance closure.
     compressible = pressure * saturation * specific_storage * dz * dx * dy
-    compressible = np.where(pressure < 0, 0, compressible)
     total = incompressible + compressible
     total[mask == 0] = 0  # output values for points outside the mask are clamped to 0
     return total
