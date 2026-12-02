@@ -75,6 +75,9 @@ macOS binary packaging has been added and improved, helping users access prebuil
 
 ## Bug Fixes
 
+#### Subsurface Storage Water-Balance Closure Fix (#782)
+`calculate_subsurface_storage` (Python) and `pfsubsurfacestorage` (TCL) no longer zero the compressible storage term (`Ss * S * p`) where pressure is negative. The earlier clamp (#566, for #525) removed a term that ParFlow's Richards accumulation (`nl_function_eval.c`) does conserve in every active cell, including unsaturated ones, so post-processed storage could not close the water balance against ParFlow's fluxes. The compressible term is a signed storage contribution rather than an absolute water volume, and it may be slightly negative for unsaturated cells. Subsurface storage values for domains with negative pressures will change slightly (typically on the order of 0.1% or less) relative to releases containing #566.
+
 #### CLM Driver Documentation and Cleanup (#714)
 The CLM driver inputs and related files have been documented more clearly, and unused parameters have been removed. This helps reduce confusion for users configuring CLM runs.
 
