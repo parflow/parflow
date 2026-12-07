@@ -728,9 +728,18 @@ int KINSol(void *kinmem, integer Neq,
     return(KINSOL_INPUT_ERROR);
   }
   else if (ret > 0)
+  {
+    /* the initial guess satisfied the system func(uu)=0. , to the
+     * required tolerances  */
+    if (iopt != NULL)
+      iopt[NFE] = nfe;
+    if (printfl > 0)
+    {
+      fprintf(msgfp, "KINSol return value %d\n", KINSOL_INITIAL_GUESS_OK);
+      fprintf(msgfp, "---KINSOL_INITIAL_GUESS_OK\n");
+    }
     return(KINSOL_INITIAL_GUESS_OK);
-  /* the initial guess satisfied the system func(uu)=0. , to the
-   * required tolerances  */
+  }
 
 
   ret = linit(kin_mem, &setupNonNull);
