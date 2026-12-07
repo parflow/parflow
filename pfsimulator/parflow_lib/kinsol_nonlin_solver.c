@@ -409,6 +409,16 @@ int KinsolNonlinSolver(Vector *pressure, Vector *density, Vector *old_density, V
     ret = 0;
   }
 #else
+  /* Reset the per-solve counters that KINSol does not reset when the
+   * initial guess already satisfies the tolerance (KINSOL_INITIAL_GUESS_OK
+   * is returned before the linear solver is initialized). Otherwise the
+   * counts of the previous solve are printed and added to the totals again. */
+  iopt[NBCF] = 0;
+  iopt[SPGMR_NLI] = 0;
+  iopt[SPGMR_NPE] = 0;
+  iopt[SPGMR_NPS] = 0;
+  iopt[SPGMR_NCFL] = 0;
+
   ret = KINSol((void*)kin_mem,          /* Memory allocated above */
                neq,                     /* Dummy variable here */
                pressure,                /* Initial guess @ this was "pressure before" */
