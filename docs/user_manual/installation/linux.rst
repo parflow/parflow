@@ -1,179 +1,150 @@
 Linux Install Guide
 ===================
 
-Ubuntu 20.04.1 LTS — factory condition. February 28, 2021. By Nick Engdahl (nick.engdahl@wsu.edu).
+Ubuntu 22.04 LTS and 24.04 LTS.
+
+.. note::
+
+   This guide mirrors the build sequence used by the ParFlow continuous
+   integration (CI) tests on Linux, defined in
+   ``.github/workflows/linux.yml`` (the ``Ubuntu 22.04 GCC`` and
+   ``Ubuntu 24.04 GCC`` configurations). Because those steps are exercised on
+   every commit, the instructions below are known to work. If the CI
+   configuration changes (supported Ubuntu versions, package names, dependency
+   versions or CMake flags), **this guide must be updated to match**.
+
+.. Maintainers: keep this file in sync with .github/workflows/linux.yml.
+   linux.yml contains a matching note pointing back to this file.
 
 Overview
 --------
 
-After much neglect of linux, this installation guide covers the installation of Parflow and it's required supporting software on Ubuntu 20.04.1 LTS. It's been tested in Parallels Desktop and on native hardware with identical results and syntax on both. As always, we have to assume a basic level of computational knowledge (i.e. command line). The steps we'll be following are:
+This guide covers the installation of ParFlow and its required supporting software on Ubuntu 22.04 LTS or 24.04 LTS using the GCC compilers and OpenMPI. We assume a basic level of computational knowledge (i.e. the command line). The steps we'll be following are:
 
-1. Setup the environment and compilers
-2. Install the CMake package
-3. Install OpenMPI
+1. Install the required system packages
+2. Set up the environment
+3. Install Silo library
 4. Install Hypre library
-5. Install Silo library
-6. Install ParFlow
+5. (Optional) Install NetCDF
+6. Install and test ParFlow
 
-Commands entered at the command line are prefaced with a '> ' and everything after can be copied and pasted. Sometimes double hyphens and quotes don't copy/paste well so you may need to go back a correct those. *Note that you must have admin privileges on your system to do this because we need to use "sudo" to install some packages.* 
+Commands entered at the command line are prefaced with a '> ' and everything after can be copied and pasted. Sometimes double hyphens and quotes don't copy/paste well so you may need to go back and correct those. *Note that you must have admin privileges on your system because we need to use "sudo" to install some packages.*
 
-1.0 - Setting up the environment
+Other Ubuntu releases and other Linux distributions are not part of the ParFlow test matrix. They will probably work if the equivalent packages are installed, but they are not tested.
+
+1.0 - System packages
+---------------------
+
+Ubuntu doesn't ship with all of the programs and libraries needed to build ParFlow, so we install those first. This installs the C/C++/Fortran compilers, CMake, the TCL development files, and the parallel HDF5 libraries (which also pull in OpenMPI):
+
+.. code-block:: none
+
+   > sudo apt-get update
+   > sudo apt-get install curl wget git cmake build-essential tcl-dev tk-dev gfortran hdf5-helpers libcurl4 libcurl4-gnutls-dev
+
+The name of the parallel HDF5 runtime package depends on the Ubuntu version.
+
+On Ubuntu 22.04:
+
+.. code-block:: none
+
+   > sudo apt-get install libhdf5-openmpi-103 libhdf5-openmpi-dev
+
+On Ubuntu 24.04:
+
+.. code-block:: none
+
+   > sudo apt-get install libhdf5-openmpi-103-1t64 libhdf5-openmpi-dev
+
+To use the ParFlow Python tools (``pftools``), also install Python:
+
+.. code-block:: none
+
+   > sudo apt-get install python3 python3-venv
+
+The CMake version provided by Ubuntu 22.04 (3.22) and later is sufficient to build ParFlow, so there is no need to build CMake from source. Verify that the compilers and MPI wrappers are working with
+
+.. code-block:: none
+
+   > gfortran --version
+   > cmake --version
+   > mpicc --version
+   > mpirun --version
+
+If anything goes wrong you'll need to troubleshoot and get that resolved before moving on, but Ubuntu is usually pretty good about installing those for us.
+
+2.0 - Setting up the environment
 --------------------------------
 
-By default Ubuntu doesn't have all the required programs/libraries we need so we need to make sure those get setup first. Also, we use some environment variables in the ParFlow install so we'll go ahead and set those now too. 
-
-Installing many necessary things
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-
-The first thing we need to do is install a fortran compiler; a C/C++ compiler is already bundled with Ubuntu so we don't need to mess with it. The simplest way to do this is
+We'll install ParFlow and its dependencies into two directories in your home folder, and use a few environment variables to refer to them. Define them in your current shell with
 
 .. code-block:: none
 
-   >  sudo apt install gfortran
+   > export PARFLOW_DIR=$HOME/install
+   > export PARFLOW_DEP_DIR=$HOME/depend
+   > export LD_LIBRARY_PATH=$PARFLOW_DEP_DIR/lib64:$PARFLOW_DEP_DIR/lib:$LD_LIBRARY_PATH
+   > export PATH=$PARFLOW_DEP_DIR/bin:$PARFLOW_DIR/bin:$PATH
+   > mkdir -p $PARFLOW_DIR $PARFLOW_DEP_DIR/include $PARFLOW_DEP_DIR/lib
 
-verify that the compiler is working with
+To make these definitions permanent, add the four ``export`` lines to the *bottom* of your ``.bashrc`` and run ``source ~/.bashrc``. If you choose different directory names, update the definitions accordingly.
 
-.. code-block:: none
-
-   > gfortran -v
-   Using built-in specs.
-   COLLECT_GCC=gfortran
-   ...
-
-with several more lines following that with the specifics. If you don't see that something went wrong.
-
-The remainder of what we need are a text editor (we're going to use vim), the git command interface, and the TCL scripting language with developer extensions. The commands for those are:
+Next, create a working directory to hold the source code and downloads for the dependencies:
 
 .. code-block:: none
 
-   > sudo apt install vim
-   > sudo apt install gfortran
-   > sudo apt install git 
-   > sudo apt install tcl
-   > sudo apt install tcl8.6-dev
+   > mkdir -p ~/PFTree
+   > cd ~/PFTree
 
-If anything goes wrong you'll need to troubleshoot and get that resolved before moving on but Ubuntu is usually pretty good about installing those for us.
+3.0 - Installing the Silo library
+---------------------------------
 
-Defining the environment variables
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-
-We'll use a handful of shortcuts in this installation so we need to add a few lines to the shell so these are defined automatically. Depending on how you login these might go in your ``.bash_profile`` but I'm adding them to the *bottom* of my ``.bashrc`` using vim. 
-Add the following lines:
-
-.. code-block:: none
-
-   export HYPRE_DIR=~/PFTree/hypre
-   export SILO_DIR=~/PFTree/silo
-   export PARFLOW_DIR=~/PFTree/parflow
-   export MPI_DIR=~/PFTree/OMPI-4.1.0
-   export MPI_RUN_DIR=~/PFTree/OMPI-4.1.0/bin
-   
-   export PATH=$MPI_RUN_DIR:$PATH
-
-The be sure to source the file before continuing with (for example) ``source .bashrc``
-We'll use these later on but note that if you decide to call your specific directories by another name these definitions will need to be updated.
-
-2.0 - CMake setup
------------------
-
-CMake is used to build the ParFlow package and can be used to build some of the supporting packages. We're going to use the "bootstrap" installation script provided with CMake and you can find the latest build on the CMake downloads page here: `CMake downloads <https://cmake.org/download/>`_
-
-Build a "home" for ParFlow
-~~~~~~~~~~~~~~~~~~~~~~~~~~
-
-Since we're installing a bunch of stuff that is associated with ParFlow it's usually nice to keep it all together, so we'll create a directiry to hold all our ParFlow things. In a terminal we'll do the following
-
-.. code-block:: none
-
-   > cd ~
-   > mkdir PFTree
-   > cd PFTree
-
-From there we can get CMake setup with the following (update version numbers as needed)
+The following downloads, builds and installs Silo 4.12.0 into ``$PARFLOW_DEP_DIR``:
 
 .. code-block:: none
 
    > cd ~/PFTree
-   > wget https://github.com/Kitware/CMake/releases/download/v4.4.5/cmake-4.4.5.tar.gz
-   > gunzip cmake-4.4.5.tar.gz 
-   > tar -xvf cmake-4.4.5.tar
-   > cd cmake-4.4.5/
-   > ./bootstrap -- -DCMAKE_USE_OPENSSL=OFF
-   > make
-   > sudo make install
-
-Be particularly careful with the ``./bootstrap -- -DCMAKE_USE_OPENSSL=OFF`` command if you copy/paste, but that should take care of the setup
-
-3.0 - OpenMPI installation
---------------------------
-
-The way we're going to install OpenMPI will put it in a non-standard location. The reason for this is that we'll be able to more easily update/switch versions if necessary and this is the reason we defined ``$MPI_DIR`` and ``$MPI_DIR_RUN`` which are the locations we'll install the package and binaries to, respectively. 
-
-Download and install OpenMPI
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-
-You'll need to obtain the latest ``Release`` and you can find the list of those at `OpenMPI downloads <https://www.open-mpi.org/software/ompi/>`_. Right now that is ``openmpi-4.1.0.tar.gz`` but you can update the next few lines accordingly if not. Next we'll navigate to PFTree and do the following
-
-.. code-block:: none
-
-   > cd ~/PFTree
-   > wget https://download.open-mpi.org/release/open-mpi/v4.1/openmpi-4.1.0.tar.gz
-   > gunzip openmpi-4.1.0.tar.gz
-   > tar -xvf openmpi-4.1.0.tar
-   > cd openmpi-4.1.0
-   > ./configure --prefix=$MPI_DIR
-   > make
-   > make install
-
-That installation can take a long time but afterwards it can be verified with 
-
-.. code-block:: none
-
-   > ompi_info
-                    Package: Open MPI stan.marsh@ubuntu Distribution
-                   Open MPI: 4.1.0
-     Open MPI repo revision: v4.1.0
-      Open MPI release date: Dec 18, 2020
-   ...
-
-There's likely a TON of output from that command but I'm just showing the first few (top) lines. Your output should be similar but not necessarily exactly the same.
-
-One quick note: We are NOT installing OpenMPI in ``/usr/local`` on purpose so that multiple versions can co-exist. We've had some issues with incompatible versions. If you omit the ``--prefix=$MPI_DIR`` from the ``./configure`` command then the default installation path will be used instead and you also don't need the ``MPI_DIR`` and ``MPI_RUN_DIR`` environment variables.
+   > mkdir silo
+   > cd silo
+   > curl -L https://github.com/LLNL/Silo/archive/refs/tags/4.12.0.tar.gz | tar --strip-components=1 -xz
+   > ./configure --disable-silex --disable-hzip --disable-fpzip --enable-shared=yes --prefix=$PARFLOW_DEP_DIR
+   > make -j 2 install
 
 4.0 - Installing the Hypre library
 ----------------------------------
 
-Hypre is a library of solvers that ParFlow uses and it lives on GitHub. The simplest way to get it is to clone the repository and install from there. The following commands show you how to do that
+Hypre is a library of solvers that ParFlow uses. The following downloads, builds and installs Hypre 2.33.0 into ``$PARFLOW_DEP_DIR`` using the MPI compiler wrappers:
 
 .. code-block:: none
 
    > cd ~/PFTree
-   > git clone https://github.com/hypre-space/hypre.git --branch master --single-branch
-   > cd hypre/src
-   > ./configure --prefix=$HYPRE_DIR 
-   > make
-   > make install
+   > wget https://github.com/hypre-space/hypre/archive/v2.33.0.tar.gz
+   > tar xf v2.33.0.tar.gz
+   > cd hypre-2.33.0
+   > cmake -S src -B build -DCMAKE_C_COMPILER=mpicc -DCMAKE_CXX_COMPILER=mpicxx -DCMAKE_INSTALL_PREFIX=$PARFLOW_DEP_DIR -DHYPRE_ENABLE_MPI=ON
+   > cmake --build build --parallel 4
+   > cmake --install build
 
-If for some reason the MPI version of the compiler isn't found you can change the configure line to ``./configure --prefix=$HYPRE_DIR CC=$MPI_RUN_DIR/mpicc`` but I didn't need to on wither system I tested this installation on.
+5.0 - Installing NetCDF (optional)
+----------------------------------
 
-5.0 - Installing the Silo library
----------------------------------
-
-SILO is sort of like a library that defines a kind of database that ParFlow has used for a long time. To check the latest version go here `SILO download <https://wci.llnl.gov/simulation/computer-codes/silo/>`_ and click on the Downloads tab. I'm working with version 4.10.2 but if the version changed update below accordingly.
+NetCDF is only needed if you want ParFlow to be able to write NetCDF output. The NetCDF package provided by Ubuntu is missing features needed by the ParFlow writers, so NetCDF-C and NetCDF-Fortran are built from source against the parallel HDF5 libraries installed in step 1. Skip this section if you do not need NetCDF output.
 
 .. code-block:: none
 
    > cd ~/PFTree
-   > wget https://wci.llnl.gov/sites/wci/files/2021-01/silo-4.10.2.tgz
-   > gunzip silo-4.10.2.tgz
-   > tar -xvf silo-4.10.2.tar
-   > mv silo-4.10.2 silo
-   > cd silo
-   > ./configure --disable-silex
+   > mkdir netcdf-c
+   > cd netcdf-c
+   > curl -L https://github.com/Unidata/netcdf-c/archive/v4.9.0.tar.gz | tar --strip-components=1 -xz
+   > CC=mpicc CPPFLAGS=-I/usr/include/hdf5/openmpi LDFLAGS=-L/usr/lib/x86_64-linux-gnu/hdf5/openmpi ./configure --prefix=$PARFLOW_DEP_DIR
    > make
    > make install
-
-The ``mv silo-4.10.2 silo`` line is strictly optional but the key is that whatever this directory ends up being called needs to match your $SILO_DIR environment variable. That means you need to either 1) change the extracted directory name as shown here, or 2) update $SILO_DIR to match your particular version.
+   > cd ~/PFTree
+   > mkdir netcdf-fortran
+   > cd netcdf-fortran
+   > curl -L https://github.com/Unidata/netcdf-fortran/archive/v4.5.4.tar.gz | tar --strip-components=1 -xz
+   > CC=mpicc FC=mpifort CPPFLAGS=-I$PARFLOW_DEP_DIR/include LDFLAGS=-L$PARFLOW_DEP_DIR/lib ./configure --prefix=$PARFLOW_DEP_DIR
+   > make
+   > make install
 
 6.0 - Installing and testing ParFlow
 ------------------------------------
@@ -181,36 +152,50 @@ The ``mv silo-4.10.2 silo`` line is strictly optional but the key is that whatev
 Installing with CMake
 ~~~~~~~~~~~~~~~~~~~~~
 
-CMake uses a separate build folder to "configure" everything, which is then copied to the "install" path after it all checks out. The complete set of instructions to build, install, and test are in the block below
+CMake uses a separate build folder to "configure" everything, which is then copied to the "install" path after it all checks out. First set the MPI compiler wrappers as the compilers and clone the ParFlow repository:
 
-*Note: The cmake command below is really long so be sure to scroll over and copy the whole thing if you're clever and using a copy/paste driven strategy. Also, it IS NOT the same as the command for MacOS! Ubuntu one needs an extra flag at the end)*
+.. code-block:: none
+
+   > export CC=mpicc CXX=mpicxx F77=mpif77 FC=mpif90
+   > cd ~/PFTree
+   > git clone https://github.com/parflow/parflow.git --branch master --single-branch
+
+Then configure, build and install ParFlow:
 
 .. code-block:: none
 
    > cd ~/PFTree
-   > git clone https://github.com/parflow/parflow.git --branch master --single-branch
-   > mkdir build
+   > cmake -S parflow -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=$PARFLOW_DIR -DPARFLOW_AMPS_LAYER=mpi1 -DPARFLOW_AMPS_SEQUENTIAL_IO=true -DPARFLOW_ENABLE_TIMING=TRUE -DPARFLOW_HAVE_CLM=ON -DHYPRE_ROOT=$PARFLOW_DEP_DIR -DSILO_ROOT=$PARFLOW_DEP_DIR -DPARFLOW_ENABLE_PYTHON=ON -DPARFLOW_ENABLE_TCL=ON -DMPIEXEC_POSTFLAGS='--oversubscribe'
    > cd build
-   > cmake ../parflow -DCMAKE_INSTALL_PREFIX=$PARFLOW_DIR -DHYPRE_ROOT=$HYPRE_DIR -DPARFLOW_AMPS_LAYER=mpi1 -DPARFLOW_AMPS_SEQUENTIAL_IO=true -DPARFLOW_ENABLE_TIMING=true -DSILO_ROOT=$SILO_DIR -DPARFLOW_HAVE_CLM=ON -DTCL_INCLUDE_PATH=/usr/include/tcl8.6
-   > make 
-   > make install
+   > make -j 2 install
 
-Lastly be sure to test ParFlow using the built in test script
+*Note: The cmake command above is really long so be sure to scroll over and copy the whole thing if you're using a copy/paste driven strategy.*
+
+The flags above match the default ParFlow configuration used in the CI tests. Adjust them as needed:
+
+- If you did not install Python in step 1, use ``-DPARFLOW_ENABLE_PYTHON=OFF``.
+- TCL support (``-DPARFLOW_ENABLE_TCL``) is being deprecated; use ``OFF`` if you don't need it.
+- If you installed NetCDF in step 5, append ``-DNETCDF_DIR=$PARFLOW_DEP_DIR -DNETCDF_Fortran_ROOT=$PARFLOW_DEP_DIR -DPARFLOW_ENABLE_HDF5=TRUE`` to the ``cmake`` command.
+
+Testing
+~~~~~~~
+
+Lastly, test ParFlow with the built-in test suite:
 
 .. code-block:: none
 
-   > make test
+   > export OMPI_MCA_rmaps_base_oversubscribe=1
+   > export OMP_NUM_THREADS=1
+   > cd ~/PFTree/build
+   > ctest --output-on-failure
 
-If MOST of those pass, you should be all set. Most computers will see at least some of them (sometimes lots of them) fail because certain tests may use processor topologies you don't have. For example, if one of the tests requires 8 cores and you only have 6, that one is going to fail.  
+The ``OMPI_MCA_rmaps_base_oversubscribe`` setting and the ``--oversubscribe`` CMake flag allow OpenMPI to run tests that need more processes than your machine has cores. Without them, tests that require a processor topology larger than your hardware (for example, 8 processes on a 6 core machine) will fail. If those tests pass, you should be all set.
 
 Optional cleanup
 ~~~~~~~~~~~~~~~~
 
-Since ParFlow is now configured in the location identified by your $PARFLOW_DIR the temporary build folder we made is no longer necessary and can be removed if you'd like. To do so, assuming you are in ``~/PFTree/build`` 
+Since ParFlow is now installed in ``$PARFLOW_DIR``, the temporary build folder is no longer necessary and can be removed if you'd like. It's not really necessary to do this (definitely leave it if you plan on updating your ParFlow build). The downloaded dependency sources in ``~/PFTree`` can be removed in the same way.
 
 .. code-block:: none
 
-   > cd ..
-   > rm -rf build
-
-It's not really necessary to do this but you can if you want to (definitely leave it if you plan on updating your ParFlow build). There are also some tarball archives in ``~/PFTree`` but since most of those are small I generally like to keep them so I know I have a complete set of working components.
+   > rm -rf ~/PFTree/build

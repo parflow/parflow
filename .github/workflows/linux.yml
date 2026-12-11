@@ -1,3 +1,10 @@
+# NOTE: The Linux installation guide in the user manual
+# (docs/user_manual/installation/linux.rst) is derived from the build steps
+# in this file (OS versions, apt packages, dependency versions and ParFlow
+# CMake flags).  If the testing configuration here changes, that install
+# guide MUST be updated as well; this file and the guide should be kept in
+# sync so the documented instructions remain known to work.
+
 name: Linux CI Tests
 
 on: [push, pull_request]
