@@ -10,6 +10,13 @@ build:
   os: ubuntu-22.04
   tools:
     python: "3.10"
+  jobs:
+    # parflow/tools/database/generated.py is not checked in; it is produced
+    # from the key definitions in pf-keys/ (normally by the CMake build). It
+    # must exist before PFTools is installed and imported by autodoc.
+    pre_install:
+      - python -m pip install PyYAML==6.0.1
+      - python pf-keys/generators/pf-python.py pftools/python/parflow/tools/database/generated.py
 
 # Build documentation in the docs/ directory with Sphinx
 sphinx:
@@ -23,3 +30,7 @@ formats:
 python:
   install:
     - requirements: docs/user_manual/requirements.txt
+    # Install PFTools from the checked-out source tree so that the generated
+    # API documentation matches the version of ParFlow being documented.
+    - method: pip
+      path: pftools/python
