@@ -35,12 +35,12 @@ Other Ubuntu releases and other Linux distributions are not part of the ParFlow 
 1.0 - System packages
 ---------------------
 
-Ubuntu doesn't ship with all of the programs and libraries needed to build ParFlow, so we install those first. This installs the C/C++/Fortran compilers, CMake, the TCL development files, and the parallel HDF5 libraries (which also pull in OpenMPI):
+Ubuntu doesn't ship with all of the programs and libraries needed to build ParFlow, so we install those first. This installs the C/C++/Fortran compilers, CMake, and the parallel HDF5 libraries (which also pull in OpenMPI):
 
 .. code-block:: none
 
    sudo apt-get update
-   sudo apt-get install curl wget git cmake build-essential tcl-dev tk-dev gfortran hdf5-helpers libcurl4 libcurl4-gnutls-dev
+   sudo apt-get install curl wget git cmake build-essential gfortran hdf5-helpers libcurl4 libcurl4-gnutls-dev
 
 The name of the parallel HDF5 runtime package depends on the Ubuntu version.
 
@@ -56,7 +56,7 @@ On Ubuntu 24.04:
 
    sudo apt-get install libhdf5-openmpi-103-1t64 libhdf5-openmpi-dev
 
-To use the ParFlow Python tools (``pftools``), also install Python:
+The ParFlow Python tools (``pftools``) are used to set up and run ParFlow simulations (and to run the test suite), so also install Python:
 
 .. code-block:: none
 
@@ -165,7 +165,7 @@ Then configure, build and install ParFlow:
 .. code-block:: none
 
    cd ~/PFTree
-   cmake -S parflow -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=$PARFLOW_DIR -DPARFLOW_AMPS_LAYER=mpi1 -DPARFLOW_AMPS_SEQUENTIAL_IO=true -DPARFLOW_ENABLE_TIMING=TRUE -DPARFLOW_HAVE_CLM=ON -DHYPRE_ROOT=$PARFLOW_DEP_DIR -DSILO_ROOT=$PARFLOW_DEP_DIR -DPARFLOW_ENABLE_PYTHON=ON -DPARFLOW_ENABLE_TCL=ON
+   cmake -S parflow -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=$PARFLOW_DIR -DPARFLOW_AMPS_LAYER=mpi1 -DPARFLOW_AMPS_SEQUENTIAL_IO=true -DPARFLOW_ENABLE_TIMING=TRUE -DPARFLOW_HAVE_CLM=ON -DHYPRE_ROOT=$PARFLOW_DEP_DIR -DSILO_ROOT=$PARFLOW_DEP_DIR -DPARFLOW_ENABLE_PYTHON=ON -DPARFLOW_ENABLE_TCL=OFF
    cd build
    make -j 2 install
 
@@ -173,7 +173,6 @@ Then configure, build and install ParFlow:
 
 The flags above match the default ParFlow configuration used in the CI tests. Adjust them as needed:
 
-- If you did not install Python in step 1, use ``-DPARFLOW_ENABLE_PYTHON=OFF``.
 - TCL support (``-DPARFLOW_ENABLE_TCL``) is being deprecated; use ``OFF`` if you don't need it.
 - If you installed NetCDF in step 5, append ``-DNETCDF_DIR=$PARFLOW_DEP_DIR -DNETCDF_Fortran_ROOT=$PARFLOW_DEP_DIR -DPARFLOW_ENABLE_HDF5=TRUE`` to the ``cmake`` command.
 
@@ -188,7 +187,7 @@ Lastly, test ParFlow with the built-in test suite:
    cd ~/PFTree/build
    ctest --output-on-failure
 
-The ``OMPI_MCA_rmaps_base_oversubscribe`` setting and the ``--oversubscribe`` CMake flag allow OpenMPI to run tests that need more processes than your machine has cores. Without them, tests that require a processor topology larger than your hardware (for example, 8 processes on a 6 core machine) will fail. If those tests pass, you should be all set.
+The ``OMPI_MCA_rmaps_base_oversubscribe`` setting allows OpenMPI to run tests that need more processes than your machine has cores. Without them, tests that require a processor topology larger than your hardware (for example, 8 processes on a 6 core machine) will fail. If those tests pass, you should be all set.
 
 Optional cleanup
 ~~~~~~~~~~~~~~~~
