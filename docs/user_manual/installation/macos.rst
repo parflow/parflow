@@ -17,7 +17,7 @@ Here we're going to briefly walk through the steps needed to install ParFlow on 
 5. Install Silo library
 6. Install ParFlow
 
-Commands entered at the command line are prefaced with a '> ' and everything after can be copied and pasted. Sometimes double hyphens and quotes don't copy/paste well so you may need to go back a correct those.
+Commands to be entered at the command line are shown in code blocks and can be copied and pasted. Sometimes double hyphens and quotes don't copy/paste well so you may need to go back a correct those.
 
 1.0 - Setting up the compilers
 ------------------------------
@@ -29,13 +29,13 @@ The first thing we need to do is install the necessary components so we can buil
 
 .. code-block:: none
 
-   > xcode-select --install
+   xcode-select --install
 
 (or 'sudo xcode-select --install' if necessary). Verify that the default compilers are working with
 
 .. code-block:: none
 
-   > clang -v
+   clang -v
    Apple clang version 12.0.0 (clang-1200.0.32.27)
    Target: x86_64-apple-darwin20.1.0
    Thread model: posix
@@ -57,13 +57,13 @@ In terminal, navigate to your "Downloads" folder then type
 
 .. code-block:: none
 
-   >  sudo tar -xvf gfortran-10.2-bin.tar -C /.
+   sudo tar -xvf gfortran-10.2-bin.tar -C /.
 
 which copies the pre-built binaries into /usr/local. If you downloaded a different version update the filename accordingly but that name is current as of December 2020. If the archive did not automatically expand you can run ``gunzip`` to expand it manually. Next, verify that the compiler is working with
 
 .. code-block:: none
 
-   > gfortran -v
+   gfortran -v
    Using built-in specs.
    COLLECT_GCC=gfortran
    COLLECT_LTO_WRAPPER=/usr/local/libexec/gcc/x86_64-apple-darwin19/10.2.0/lto-wrapper
@@ -82,13 +82,13 @@ As of December 2020, the gfortran compiler tuned for Apple's ARM architecture do
 
 .. code-block:: none
 
-   >  sudo tar -xvf gfortran-m1-bin.tar -C /.
+   sudo tar -xvf gfortran-m1-bin.tar -C /.
 
 which copies the pre-built binaries into /usr/local. If you downloaded a different version update the filename accordingly but that name is current as of December 2020. If the archive did not automatically expand you can run ``gunzip`` to expand it manually. Next, verify that the compiler is working with
 
 .. code-block:: none
 
-   > gfortran -v
+   gfortran -v
    Using built-in specs.
    COLLECT_GCC=gfortran
    COLLECT_LTO_WRAPPER=/usr/local/libexec/gcc/aarch64-apple-darwin20/11.0.0/lto-wrapper
@@ -120,20 +120,20 @@ Since we're installing a bunch of stuff, it's often helpful not to clutter Downl
 
 .. code-block:: none
 
-   > cd ~
-   > mkdir PFTree
-   > cd PFTree
+   cd ~
+   mkdir PFTree
+   cd PFTree
 
 Do all the following from within "PFTree" to get CMake setup (update version numbers as needed)
 
 .. code-block:: none
 
-   > cp ~/Downloads/cmake-4.5.0-rc3.tar .
-   > tar -xvf cmake-4.5.0-rc3.tar
-   > cd cmake-4.5.0-rc3
-   > ./bootstrap 
-   > make
-   > sudo make install
+   cp ~/Downloads/cmake-4.5.0-rc3.tar .
+   tar -xvf cmake-4.5.0-rc3.tar
+   cd cmake-4.5.0-rc3
+   ./bootstrap 
+   make
+   sudo make install
 
 and that does it for CMake. 
 
@@ -159,7 +159,7 @@ That last line with PATH needs to be the last line in your .zshrc file. Next sou
 
 .. code-block:: none
 
-   > source ~/.zshrc
+   source ~/.zshrc
 
 You can verify that those are defined using echo, for example ``echo $MPI_DIR``
 
@@ -172,19 +172,19 @@ You can find OpenMPI on GitHub but as of today those tend to be developer versio
 
 .. code-block:: none
 
-   > cd ~/PFTree
-   > mv ~/Downloads/openmpi-4.0.5.tar . 
-   > tar -xvf openmpi-4.0.5.tar
-   > cd openmpi-4.0.5
-   > ./configure --prefix=$MPI_DIR
-   > make
-   > make install
+   cd ~/PFTree
+   mv ~/Downloads/openmpi-4.0.5.tar . 
+   tar -xvf openmpi-4.0.5.tar
+   cd openmpi-4.0.5
+   ./configure --prefix=$MPI_DIR
+   make
+   make install
 
 That installation can take a long time but afterwards it can be verified with 
 
 .. code-block:: none
 
-   > ompi_info
+   ompi_info
                     Package: Open MPI stan.marsh@Darsh-MacBook-Pro.local
                              Distribution
                    Open MPI: 4.0.5
@@ -203,12 +203,12 @@ Hypre has been moved over to GitHub so we can just clone the repository and inst
 
 .. code-block:: none
 
-   > cd ~/PFTree
-   > git clone https://github.com/hypre-space/hypre.git --branch master --single-branch
-   > cd hypre/src
-   > ./configure --prefix=$HYPRE_DIR CC=$MPI_RUN_DIR/mpicc
-   > make
-   > make install
+   cd ~/PFTree
+   git clone https://github.com/hypre-space/hypre.git --branch master --single-branch
+   cd hypre/src
+   ./configure --prefix=$HYPRE_DIR CC=$MPI_RUN_DIR/mpicc
+   make
+   make install
 
 The options passed to configure are important here as the latter points to a specific compiler version that is linked to OpenMPI. 
 
@@ -219,14 +219,14 @@ We have to download the Silo library the old fashioned way but the latest versio
 
 .. code-block:: none
 
-   > cd ~/PFTree
-   > cp ~/Downloads/silo-4.10.2.tar .
-   > tar -xvf silo-4.10.2.tar
-   > mv silo-4.10.2 silo
-   > cd silo
-   > ./configure --disable-silex
-   > make
-   > make install
+   cd ~/PFTree
+   cp ~/Downloads/silo-4.10.2.tar .
+   tar -xvf silo-4.10.2.tar
+   mv silo-4.10.2 silo
+   cd silo
+   ./configure --disable-silex
+   make
+   make install
 
 The ``mv silo-4.10.2 silo`` line is technically optional, the key is that whatever this directory ends up being called needs to match your $SILO_DIR environment variable, so either 1) change the extracted directory name as shown here, or 2) update $SILO_DIR to match your particular version.
 
@@ -237,9 +237,9 @@ It may be possible that Silo doesn't feel like building with your default compil
 
 .. code-block:: none
 
-   > ./configure --disable-silex CC=gfortran CXX=gfortran
-   > make
-   > make install
+   ./configure --disable-silex CC=gfortran CXX=gfortran
+   make
+   make install
 
 Now, the astute observer will have noticed something a bit odd about the inline "CC" and "CXX" definitions, which set the C and C++ compilers to be used. Yes, that IS ``gfortran`` you see there, *not gcc*. I'm cheating a bit here but it's OK. As I said, the Silo build wasn't playing nice with the default ``clang`` compiler and if we were to use CC=gcc that can cause some issues because ``gcc`` actually points to ``clang`` by default in MacOS; this is the reason we *installed only gfortran* earlier. However, the ``gfortran`` we copied is actually built with support for C and C++ programs so we can just call it and it'll switch modes when it detects that this is not fortran source code. This way we don't have to mess with updating or changing symbolic links, which is overwriting Apple's links and making it easier for strange things to happen.
 
@@ -255,23 +255,24 @@ CMake uses a separate build folder to "configure" everything, which is then copi
 
 .. code-block:: none
 
-   > cd ~/PFTree
-   > git clone https://github.com/parflow/parflow.git --branch master --single-branch
-   > mkdir build
-   > cd build
-   > cmake ../parflow -DCMAKE_INSTALL_PREFIX=$PARFLOW_DIR -DHYPRE_ROOT=$HYPRE_DIR -DPARFLOW_AMPS_LAYER=mpi1 -DPARFLOW_AMPS_SEQUENTIAL_IO=true -DPARFLOW_ENABLE_TIMING=true -DSILO_ROOT=$SILO_DIR -DPARFLOW_HAVE_CLM=ON
-   > make 
-   > make install
+   cd ~/PFTree
+   git clone https://github.com/parflow/parflow.git --branch master --single-branch
+   mkdir build
+   cd build
+   cmake ../parflow -DCMAKE_INSTALL_PREFIX=$PARFLOW_DIR -DHYPRE_ROOT=$HYPRE_DIR -DPARFLOW_AMPS_LAYER=mpi1 -DPARFLOW_AMPS_SEQUENTIAL_IO=true -DPARFLOW_ENABLE_TIMING=true -DSILO_ROOT=$SILO_DIR -DPARFLOW_HAVE_CLM=ON
+   make 
+   make install
 
 Now, we're going to test ParFlow as the final step in the installation process. To do so, we'll use the built in test script
 
 .. code-block:: none
 
-   > make test
+   export OMPI_MCA_rmaps_base_oversubscribe=1
+   make test
 
-If MOST of those pass, you should be all set. They probably won't all pass because some might use processor topologies you don't have. For example, if one of the tests requires 8 cores and you only have 6, that one is going to fail.  
+The ``OMPI_MCA_rmaps_base_oversubscribe`` setting allows OpenMPI to run tests that need more processes than your machine has cores. Without it, tests that require a processor topology larger than your hardware (for example, 8 processes on a 6 core machine) will fail. If those tests pass, you should be all set.
 
-To give you a better idea, at the end of make test you'll see something like this (at the bottom):
+If you run the tests without that setting, some of them will fail for that reason. To give you a better idea, at the end of make test you'll see something like this (at the bottom):
 
 .. code-block:: none
 
@@ -289,7 +290,7 @@ To give you a better idea, at the end of make test you'll see something like thi
    	175 - clm_slope.tcl_3_3_1 (Failed)
    Errors while running CTest
 
-Since this was run on an M1 chip (8 cores total; 4-high, 4-low), all the tests that require more 8 cores failed; this is completely normal behavior. If you're on a Mac with an Apple chip you can also verify that it is running natively by opening ``Activity Monitor`` while the ``make test`` is running since that takes, in this case, 326 seconds. In ``Activity Monitor`` find ``parflow`` and look in the "Architecture" column. If it says "Apple" you're running natively on the ARM chip; if it says "Intel" in that column then you're running through the "Rosetta 2" binary translator/emulator. You might see the latter if you inadvertently installed an Intel version of GCC. As of December 2020, if you open ``Activity Monitor`` and there is no "Architecture" column, news flash: you're on an Intel Mac. 
+Since this was run on an M1 chip (8 cores total; 4-high, 4-low), all the tests that require more than 8 cores failed; this is the expected behavior when oversubscription is not enabled. If you're on a Mac with an Apple chip you can also verify that it is running natively by opening ``Activity Monitor`` while the ``make test`` is running since that takes, in this case, 326 seconds. In ``Activity Monitor`` find ``parflow`` and look in the "Architecture" column. If it says "Apple" you're running natively on the ARM chip; if it says "Intel" in that column then you're running through the "Rosetta 2" binary translator/emulator. You might see the latter if you inadvertently installed an Intel version of GCC. As of December 2020, if you open ``Activity Monitor`` and there is no "Architecture" column, news flash: you're on an Intel Mac. 
 
 Optional cleanup
 ~~~~~~~~~~~~~~~~
@@ -298,7 +299,7 @@ Since ParFlow is now configured in the location identified by your $PARFLOW_DIR 
 
 .. code-block:: none
 
-   > cd ..
-   > rm -rf build
+   cd ..
+   rm -rf build
 
 and it is no more, though it's not really necessary to do this. There are also some tarball archives in ``~/PFTree`` and also in ``Downloads`` but since most of those are small I generally like to keep them so I know I have a complete set of working components.
