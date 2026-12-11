@@ -2,16 +2,26 @@ Introduction
 ============
 
 Python PFTools (``pftools``) is a Python package that provides a user-friendly
-interface to ParFlow. Instead of writing a TCL input script, you define a
-ParFlow problem in Python: keys are set on a ``Run`` object, which builds the
-ParFlow database (``.pfidb``) that the simulator reads as input. You can then
-validate that database, write it to disk, and execute ParFlow from the same
-script.
+interface to ParFlow, with which you can define a ParFlow problem in Python: 
+keys are set on a ``Run`` object, which builds the ParFlow database (``.pfidb``) 
+that the simulator reads as input. You can then validate that database, write it 
+to disk, and execute ParFlow from the same script.
 
 The package is published on PyPI: https://pypi.org/project/pftools/
 
 Earlier versions of ParFlow also exposed data-manipulation tools through TCL
 (``PFTCL``). This chapter documents the **Python** PFTools package.
+
+Historical note on the ParFlow problem setup workflow
+------------------------------------------------------------------------
+The ParFlow database file was created before standards such as YAML and JSON were established. 
+The PFIDB file is simply a key-value database for specifying ParFlow input and is similar in 
+purpose to a JSON file.
+
+At the time ParFlow was created, Python was not widely used and HPC machines did not have 
+enough memory to embed scripting languages directly into a node application. This constraint 
+led to separating the scripting language, which generates a simple input file, from the main 
+executable.
 
 What you can do with PFTools
 ----------------------------

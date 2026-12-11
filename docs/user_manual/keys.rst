@@ -133,8 +133,8 @@ Example Usage (TCL):
 
 ::
 
-   pfset Process.Topology.P np
-   pfset Process.Topology.Q nq
+   pfset Process.Topology.P $NP
+   pfset Process.Topology.Q $NQ
    pfset Process.Topology.R 1
 
 .. _Computational Grid:
@@ -635,7 +635,7 @@ on the domain surface.
 
 *double* **Reservoirs.\ *reservoir_name*.Intake_Y** no default This key specifies 
 the y location of where the reservoir intakes water. This cell will always be placed
-on the domain surfacexxxxx.
+on the domain surface.
 
 .. This value is set as an int because bools do not work with the table reader right now
 
