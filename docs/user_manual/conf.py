@@ -18,6 +18,26 @@ import sys, os
 # documentation root, use os.path.abspath to make it absolute, like shown here.
 # sys.path.insert(0, os.path.abspath('.'))
 
+# Make the in-tree PFTools package importable for autodoc/autosummary
+_repo_root = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+_pftools_src = os.path.join(_repo_root, "pftools", "python")
+sys.path.insert(0, _pftools_src)
+
+# parflow/tools/database/generated.py is not checked in (it is normally created
+# by the CMake build from the key definitions in pf-keys/). Generate it when
+# missing so the docs can be built from a plain source checkout.
+_generated = os.path.join(_pftools_src, "parflow", "tools", "database", "generated.py")
+if not os.path.exists(_generated):
+    import subprocess
+
+    subprocess.check_call(
+        [
+            sys.executable,
+            os.path.join(_repo_root, "pf-keys", "generators", "pf-python.py"),
+            _generated,
+        ]
+    )
+
 # -- General configuration -----------------------------------------------------
 
 # If your documentation needs a minimal Sphinx version, state it here.
@@ -25,8 +45,14 @@ import sys, os
 
 # Add any Sphinx extension module names here, as strings. They can be extensions
 # coming with Sphinx (named 'sphinx.ext.*') or your custom ones.
-extensions = ["sphinx.ext.mathjax", "sphinxcontrib.bibtex"]
-
+extensions = [
+    "sphinx.ext.mathjax",
+    "sphinxcontrib.bibtex",
+    "sphinx.ext.autodoc",
+    "sphinx.ext.napoleon",
+    "sphinx.ext.autosummary",
+]
+autosummary_generate = True
 bibtex_bibfiles = ["refs.bib"]
 
 # Add any paths that contain templates here, relative to this directory.
