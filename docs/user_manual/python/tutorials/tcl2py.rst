@@ -79,4 +79,13 @@ Review the generated ``.py`` file, then run it like any other Python script:
 
    python3 default_richards.py
 
-Voilà! You have now successfully converted your first ParFlow TCL script to Python. In the next tutorial, we'll get more advanced to leverage the many other features in the Python PFTools. Onward!
+.. important::
+
+   **Successful execution alone does not demonstrate a correct conversion.**
+   A converted script can run to completion and still differ from the original
+   (for example, a key that was dropped, mistyped, or translated incorrectly
+   will often not cause an error). Always compare the results of the Python
+   run against those of the original TCL run (output files, key values, and
+   summary quantities), and review the converted script against the original
+   TCL runscript. Once the results agree, you have successfully converted your 
+   first ParFlow TCL script to Python.
