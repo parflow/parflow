@@ -128,6 +128,8 @@ Full API
         1) Incompressible subsurface storage (``porosity`` * ``saturation`` * depth of this layer) * ``dx`` * ``dy``
         2) Compressible subsurface storage (``pressure`` * ``saturation`` * ``specific storage`` * depth of this layer) * ``dx`` * ``dy``
 
+    The compressible term is signed and is not clamped for negative pressures (unsaturated cells). This matches ParFlow's Richards accumulation term so that the storage change closes against ParFlow's fluxes in the water balance.
+
     :param ``porosity``: An ``nz`` by ``ny`` by ``nx`` ``ndarray`` of porosity values (bottom layer to top layer)
     :param ``pressure``: An ``nz`` by ``ny`` by ``nx`` ``ndarray`` of pressure values (bottom layer to top layer)
     :param ``saturation``: An ``nz`` by ``ny`` by ``nx`` ``ndarray`` of saturation values (bottom layer to top layer)
