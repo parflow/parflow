@@ -111,6 +111,9 @@ Fixed OverlandKinematic `CALCDER` and flux evaluation logic at domain and intern
 #### AMPS Macro Parentheses Fix (#778)
 Parenthesized AMPS comma-expression macros to avoid precedence-related issues and improve macro safety in compiled code.
 
+#### KINSOL Log Statistics for Solves Ending With `KINSOL_INITIAL_GUESS_OK` (#791)
+When the initial guess of a time step already satisfied the nonlinear residual tolerance, `<runname>.out.kinsol.log` repeated the linear iteration, preconditioner setup, preconditioner solve and linear convergence failure counts of the previous solve and added them to the totals again. With the embedded KINSOL these solves also reported 0 function evaluations and had no status line. They now report no linear work, one function evaluation and, with the embedded KINSOL, a `---KINSOL_INITIAL_GUESS_OK` status line. Simulation results are unchanged. Runs with such solves (for example spin-up or periods near steady state) will show lower linear solver totals than earlier versions, so take this into account when comparing solver performance across versions.
+
 ## Internal/Developer Changes
 
 #### Release Process Updates (#732)
