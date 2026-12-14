@@ -383,13 +383,26 @@ int KinsolNonlinSolver(Vector *pressure, Vector *density, Vector *old_density, V
 
   /* update statistics */
   KINGetNumNonlinSolvIters(kin_mem, &(instance_xtra->num_nonlin_iters));
-  KINGetNumLinIters(kin_mem, &(instance_xtra->num_lin_iters));
   KINGetNumFuncEvals(kin_mem, &(instance_xtra->num_fevals));
-  KINGetNumPrecEvals(kin_mem, &(instance_xtra->num_pc_setups));
-  KINGetNumPrecSolves(kin_mem, &(instance_xtra->num_pc_solves));
-  KINGetNumLinConvFails(kin_mem, &(instance_xtra->num_lin_conv_fails));
   KINGetNumBetaCondFails(kin_mem, &(instance_xtra->num_beta_cond_fails));
   KINGetNumBacktrackOps(kin_mem, &(instance_xtra->num_backtracks));
+  if (ret == KIN_INITIAL_GUESS_OK)
+  {
+    /* KINSol() returns KIN_INITIAL_GUESS_OK before the linear solver is
+     * initialized, so its counters still hold the values of the previous
+     * solve. No linear iteration was done in this solve. */
+    instance_xtra->num_lin_iters = 0;
+    instance_xtra->num_pc_setups = 0;
+    instance_xtra->num_pc_solves = 0;
+    instance_xtra->num_lin_conv_fails = 0;
+  }
+  else
+  {
+    KINGetNumLinIters(kin_mem, &(instance_xtra->num_lin_iters));
+    KINGetNumPrecEvals(kin_mem, &(instance_xtra->num_pc_setups));
+    KINGetNumPrecSolves(kin_mem, &(instance_xtra->num_pc_solves));
+    KINGetNumLinConvFails(kin_mem, &(instance_xtra->num_lin_conv_fails));
+  }
 
   /* running totals */
   instance_xtra->tot_nonlin_iters += instance_xtra->num_nonlin_iters;
