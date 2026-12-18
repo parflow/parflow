@@ -383,13 +383,26 @@ int KinsolNonlinSolver(Vector *pressure, Vector *density, Vector *old_density, V
 
   /* update statistics */
   KINGetNumNonlinSolvIters(kin_mem, &(instance_xtra->num_nonlin_iters));
-  KINGetNumLinIters(kin_mem, &(instance_xtra->num_lin_iters));
   KINGetNumFuncEvals(kin_mem, &(instance_xtra->num_fevals));
-  KINGetNumPrecEvals(kin_mem, &(instance_xtra->num_pc_setups));
-  KINGetNumPrecSolves(kin_mem, &(instance_xtra->num_pc_solves));
-  KINGetNumLinConvFails(kin_mem, &(instance_xtra->num_lin_conv_fails));
   KINGetNumBetaCondFails(kin_mem, &(instance_xtra->num_beta_cond_fails));
   KINGetNumBacktrackOps(kin_mem, &(instance_xtra->num_backtracks));
+  if (ret == KIN_INITIAL_GUESS_OK)
+  {
+    /* KINSol() returns KIN_INITIAL_GUESS_OK before the linear solver is
+     * initialized, so its counters still hold the values of the previous
+     * solve. No linear iteration was done in this solve. */
+    instance_xtra->num_lin_iters = 0;
+    instance_xtra->num_pc_setups = 0;
+    instance_xtra->num_pc_solves = 0;
+    instance_xtra->num_lin_conv_fails = 0;
+  }
+  else
+  {
+    KINGetNumLinIters(kin_mem, &(instance_xtra->num_lin_iters));
+    KINGetNumPrecEvals(kin_mem, &(instance_xtra->num_pc_setups));
+    KINGetNumPrecSolves(kin_mem, &(instance_xtra->num_pc_solves));
+    KINGetNumLinConvFails(kin_mem, &(instance_xtra->num_lin_conv_fails));
+  }
 
   /* running totals */
   instance_xtra->tot_nonlin_iters += instance_xtra->num_nonlin_iters;
@@ -409,6 +422,16 @@ int KinsolNonlinSolver(Vector *pressure, Vector *density, Vector *old_density, V
     ret = 0;
   }
 #else
+  /* Reset the per-solve counters that KINSol does not reset when the
+   * initial guess already satisfies the tolerance (KINSOL_INITIAL_GUESS_OK
+   * is returned before the linear solver is initialized). Otherwise the
+   * counts of the previous solve are printed and added to the totals again. */
+  iopt[NBCF] = 0;
+  iopt[SPGMR_NLI] = 0;
+  iopt[SPGMR_NPE] = 0;
+  iopt[SPGMR_NPS] = 0;
+  iopt[SPGMR_NCFL] = 0;
+
   ret = KINSol((void*)kin_mem,          /* Memory allocated above */
                neq,                     /* Dummy variable here */
                pressure,                /* Initial guess @ this was "pressure before" */

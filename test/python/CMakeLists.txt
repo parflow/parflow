@@ -54,6 +54,7 @@ if(${PARFLOW_HAVE_HYPRE})
         richards_FBy
         richards_box_proctest
         richards_box_proctest_vardz
+        richards_kinsol_log
         water_balance_y
         water_balance_x
         water_balance_x.hardflow.nojac
