@@ -130,7 +130,7 @@ subroutine drv_restart (rw, drv, tile, clm, rank, istep_pf)
      ! IMF -- Read restart from PREVIOUS timestep 
      !        (i.e., start from end point of previous timestep)
      tstamp = istep_pf - 1
-     write(TS,'(I5.5)') tstamp
+     write(TS,'(I0.5)') tstamp
      open(40,file=trim(adjustl(drv%rstf))//trim(adjustl(TS))//'.'//trim(adjustl(RI)),form='unformatted')
      ! open(40,file=trim(adjustl(drv%rstf))//trim(adjustl(RI)),form='unformatted')
 
@@ -505,7 +505,7 @@ subroutine drv_restart (rw, drv, tile, clm, rank, istep_pf)
         !        NOTE: READ from istep-1 (previous time)
         !              WRITE to istep (current time)
         tstamp = istep_pf 
-        write(TS,'(I5.5)') tstamp
+        write(TS,'(I0.5)') tstamp
         open(40,file=trim(adjustl(drv%rstf))//trim(adjustl(TS))//'.'//trim(adjustl(RI)),form='unformatted')
         !open(40,file=trim(adjustl(drv%rstf))//trim(adjustl(RI)),form='unformatted') !Active archive restart
 

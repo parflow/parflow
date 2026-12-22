@@ -64,6 +64,9 @@ Version <TBD> introduces major enhancements <TBD>
 #### Compensatory Root Water Uptake (#718)
 ParFlow now supports compensatory root water uptake in CLM with `Solver.CLM.RZWaterStress = 2`, based on Li et al. (2001). This gives users an additional root-zone stress formulation that can better represent plant water uptake compensation across soil layers.
 
+#### CLM Restart File Interval
+The new key `Solver.CLM.RSTDumpInterval` writes the CLM restart files every n CLM steps, named with the step (the simulation hour for hourly steps). When set, it takes the place of `DailyRST` and `WriteLastRST`; the default of 0 keeps the existing behavior. Use it instead of `DailyRST = False` when `ReuseCount` is greater than 1, so that the files hold the state at the end of the step.
+
 #### Hydraulic Conductivity Equation Update (#734)
 The model equation used for hydraulic conductivity has been updated. Users may see changes in results for simulations that are sensitive to conductivity behavior, so this update is worth noting when comparing against older runs.
 
@@ -86,6 +89,9 @@ Dry vegetated canopies now continue to transpire when canopy water is zero, impr
 
 #### CLM Restart Snow-Age Fix (#751)
 Fixed a restart inconsistency for `snowage_vis` and `snowage_nir` so CLM restart files more faithfully preserve snow aging state across stop/restart workflows.
+
+#### CLM Restart File Names Above Step 99999
+CLM restart files for steps above 99999 are now named with the full step number. Previously they were all written to, and read from, a file named with `*****`.
 
 #### Inactive-Column CLM Segmentation Fault Fix (#752)
 Fixed a segmentation fault that could occur in CLM when inactive ParFlow columns were present, improving stability for simulations with masked or irregular domains.

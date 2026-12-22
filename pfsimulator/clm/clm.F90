@@ -10,7 +10,8 @@ t_soi_pf,clm_dump_interval,clm_1d_out,clm_forc_veg,clm_output_dir,clm_output_dir
 write_CLM_binary,slope_accounting_CLM,beta_typepf,veg_water_stress_typepf,wilting_pointpf,field_capacitypf,                 &
 res_satpf,irr_typepf, irr_cyclepf, irr_ratepf, irr_startpf, irr_stoppf, irr_thresholdpf,               &
 qirr_pf,qirr_inst_pf,irr_flag_pf,irr_thresholdtypepf,soi_z,clm_next,clm_write_logs,                    &
-clm_last_rst,clm_daily_rst,rz_water_stress_typepf, pf_nlevsoi, pf_nlevlak,                            &
+clm_last_rst,clm_daily_rst,clm_rst_dump_interval,clm_reuse_count,                                     &
+rz_water_stress_typepf, pf_nlevsoi, pf_nlevlak,                                                       &
 snow_partition_typepf,tw_thresholdpf,thin_snow_dampingpf,thin_snow_thresholdpf,                       &
 snow_tcritpf,snow_t_lowpf,snow_t_highpf,snow_transition_widthpf,                                     &
 dai_apf,dai_bpf,dai_cpf,dai_dpf,jennings_apf,jennings_bpf,jennings_gpf,                              &
@@ -98,6 +99,9 @@ interception_schemepf,interception_tanh_alphapf)
   integer :: clm_write_logs                     ! NBE: Enable/disable writing of the log files
   integer :: clm_last_rst                       ! NBE: Write all the CLM restart files or just the last one
   integer :: clm_daily_rst                      ! NBE: Write daily restart files or hourly
+  integer :: clm_rst_dump_interval              ! Write restart files every n CLM steps (istep), 0=disabled
+  integer :: clm_reuse_count                    ! Number of ParFlow steps in each CLM step (istep)
+  logical :: write_rst                          ! Write restart files on this call
 
   ! surface fluxes & forcings
   real(r8) :: eflx_lh_pf((nx+2)*(ny+2)*3)        ! e_flux   (lh)    output var to send to ParFlow, on grid w/ ghost nodes for current proc but nz=1 (2D)
@@ -799,45 +803,46 @@ interception_schemepf,interception_tanh_alphapf)
   ! if ( (drv%gmt==0.0).or.(drv%endtime==1) ) call drv_restart(2,drv,tile,clm,rank,istep_pf)
   ! ----------------------------------
   ! NBE: Added more control over writing of the RST files
-    if (clm_last_rst==1) then
-       d_stp=0
-    else
+    if (clm_rst_dump_interval > 0) then
+
+       ! Restarts occur every clm_rst_dump_interval CLM steps. Files are always
+       ! numbered by istep, so clm_last_rst and clm_daily_rst do not apply.
+       ! Wait for the last call of a CLM reuse sequence (istep is constant
+       ! within a sequence) so the file holds the state at the end of istep,
+       ! which is what a run restarted with IstepStart = istep+1 expects.
        d_stp = istep_pf
-    endif
-    
-    if (clm_daily_rst==1) then
+       write_rst = (mod(istep_pf,clm_rst_dump_interval)==0).and.(clm_next==clm_reuse_count)
 
-       ! Restarts occur at daily boundaries and at end of the run.
-       if ( (drv%gmt==0.0).or.(drv%endtime==1) ) then
-
-          !! @RMM/LEC  add in a TCL file that sets an istep value to better automate restarts
-          if (rank==0) then
-             write(9919,*) 'Writing restart time =', time, 'gmt =', drv%gmt, 'istep_pf =',istep_pf
-
-             open(393, file="clm_restart.tcl",action="write")
-             write(393,*) "set istep ",istep_pf
-             close(393)
-          end if  !  write istep corresponding to restart step
-             
-          call drv_restart(2,drv,tile,clm,rank,d_stp)
-
-       end if
     else
-       ! Restarts occur at start of each CLM reuse sequence.
-       if (clm_next == 1) then
 
-          !! @RMM/LEC  add in a TCL file that sets an istep value to better automate restarts
-          if (rank==0) then
-             write(9919,*) 'Writing restart time =', time, 'gmt =', drv%gmt, 'istep_pf =',istep_pf
+       if (clm_last_rst==1) then
+          d_stp=0
+       else
+          d_stp = istep_pf
+       endif
 
-             open(393, file="clm_restart.tcl",action="write")
-             write(393,*) "set istep ",istep_pf
-             close(393)
-          end if  !  write istep corresponding to restart step
-             
-          call drv_restart(2,drv,tile,clm,rank,d_stp)
+       if (clm_daily_rst==1) then
+          ! Restarts occur at daily boundaries and at end of the run.
+          write_rst = (drv%gmt==0.0).or.(drv%endtime==1)
+       else
+          ! Restarts occur at start of each CLM reuse sequence.
+          write_rst = (clm_next==1)
+       endif
 
-       end if
+    endif
+
+    if (write_rst) then
+
+       !! @RMM/LEC  add in a TCL file that sets an istep value to better automate restarts
+       if (rank==0) then
+          write(9919,*) 'Writing restart time =', time, 'gmt =', drv%gmt, 'istep_pf =',istep_pf
+
+          open(393, file="clm_restart.tcl",action="write")
+          write(393,*) "set istep ",istep_pf
+          close(393)
+       end if  !  write istep corresponding to restart step
+
+       call drv_restart(2,drv,tile,clm,rank,d_stp)
 
     end if
   ! ---------------------------------

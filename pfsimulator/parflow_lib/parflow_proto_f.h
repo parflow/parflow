@@ -132,7 +132,8 @@ void SADVECT(double *s, double *sn,
                      clm_dump_interval, clm_1d_out, clm_forc_veg, clm_file_dir, clm_file_dir_length, clm_bin_out_dir, write_CLM_binary, slope_accounting_CLM,                                                \
                      clm_beta_function, clm_veg_function, clm_veg_wilting, clm_veg_fieldc, clm_res_sat,                                                                                                      \
                      clm_irr_type, clm_irr_cycle, clm_irr_rate, clm_irr_start, clm_irr_stop,                                                                                                                 \
-                     clm_irr_threshold, qirr, qirr_inst, iflag, clm_irr_thresholdtype, soi_z, clm_next, clm_write_logs, clm_last_rst, clm_daily_rst, clm_water_stress_type, clm_nlevsoi, clm_nlevlak,        \
+                     clm_irr_threshold, qirr, qirr_inst, iflag, clm_irr_thresholdtype, soi_z, clm_next, clm_write_logs, clm_last_rst, clm_daily_rst,                                                         \
+                     clm_rst_dump_interval, clm_reuse_count, clm_water_stress_type, clm_nlevsoi, clm_nlevlak,                                                                                                \
                      clm_snow_partition, clm_tw_threshold, clm_thin_snow_damping, clm_thin_snow_threshold,                                                                                                   \
                      clm_snow_tcrit, clm_snow_t_low, clm_snow_t_high, clm_snow_transition_width,                                                                                                             \
                      clm_dai_a, clm_dai_b, clm_dai_c, clm_dai_d, clm_jennings_a, clm_jennings_b, clm_jennings_g,                                                                                             \
@@ -154,7 +155,8 @@ void SADVECT(double *s, double *sn,
                 &clm_dump_interval, &clm_1d_out, &clm_forc_veg, clm_file_dir, &clm_file_dir_length, &clm_bin_out_dir,                                                                                        \
                 &write_CLM_binary, &slope_accounting_CLM, &clm_beta_function, &clm_veg_function, &clm_veg_wilting, &clm_veg_fieldc,                                                                          \
                 &clm_res_sat, &clm_irr_type, &clm_irr_cycle, &clm_irr_rate, &clm_irr_start, &clm_irr_stop,                                                                                                   \
-                &clm_irr_threshold, qirr, qirr_inst, iflag, &clm_irr_thresholdtype, &soi_z, &clm_next, &clm_write_logs, &clm_last_rst, &clm_daily_rst, &clm_water_stress_type, &clm_nlevsoi, &clm_nlevlak,   \
+                &clm_irr_threshold, qirr, qirr_inst, iflag, &clm_irr_thresholdtype, &soi_z, &clm_next, &clm_write_logs, &clm_last_rst, &clm_daily_rst,                                                       \
+                &clm_rst_dump_interval, &clm_reuse_count, &clm_water_stress_type, &clm_nlevsoi, &clm_nlevlak,                                                                                                \
                 &clm_snow_partition, &clm_tw_threshold, &clm_thin_snow_damping, &clm_thin_snow_threshold,                                                                                                    \
                 &clm_snow_tcrit, &clm_snow_t_low, &clm_snow_t_high, &clm_snow_transition_width,                                                                                                              \
                 &clm_dai_a, &clm_dai_b, &clm_dai_c, &clm_dai_d, &clm_jennings_a, &clm_jennings_b, &clm_jennings_g,                                                                                           \
@@ -180,7 +182,7 @@ void CLM_LSM(double *pressure_data, double *saturation_data, double *evap_trans_
              int *clm_veg_function, double *clm_veg_wilting, double *clm_veg_fieldc, double *clm_res_sat,
              int *clm_irr_type, int *clm_irr_cycle, double *clm_irr_rate, double *clm_irr_start, double *clm_irr_stop,
              double *clm_irr_threshold, double *qirr, double *qirr_inst, double *iflag, int *clm_irr_thresholdtype, int *soi_z,
-             int *clm_next, int *clm_write_logs, int *clm_last_rst, int *clm_daily_rst, int *clm_water_stress_type, int *clm_nlevsoi, int *clm_nlevlak,
+             int *clm_next, int *clm_write_logs, int *clm_last_rst, int *clm_daily_rst, int *clm_rst_dump_interval, int *clm_reuse_count, int *clm_water_stress_type, int *clm_nlevsoi, int *clm_nlevlak,
              int *clm_snow_partition, double *clm_tw_threshold, double *clm_thin_snow_damping, double *clm_thin_snow_threshold,
              double *clm_snow_tcrit, double *clm_snow_t_low, double *clm_snow_t_high, double *clm_snow_transition_width,
              double *clm_dai_a, double *clm_dai_b, double *clm_dai_c, double *clm_dai_d,

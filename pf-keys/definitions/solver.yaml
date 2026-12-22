@@ -134,7 +134,7 @@ Solver:
         [Type: boolean/string] Controls whether CLM writes daily restart files (default) or at every time step when set to False; outputs are
         numbered according to the istep from ParFlow. If ReuseCount=n, with n greater than 1, the output will be written
         every n steps (i.e. it still writes hourly restart files if your time step is 0.5 or 0.25, etc...). Fully compatible with
-        WriteLastRST=False so that each daily output is overwritten to time 00000 in restart file name.00000.p where p
+        WriteLastRST=True so that each daily output is overwritten to time 00000 in restart file name.00000.p where p
         is the processor number.
       default: True
       domains:
@@ -402,6 +402,21 @@ Solver:
         IntValue:
           min_value: 0
           max_value: 2
+        RequiresModule: CLM
+
+    RSTDumpInterval:
+      help: >
+        [Type: integer] Write the CLM restart files every n CLM steps, where n is the value of this key. A file is written at the end
+        of each step for which istep is a multiple of n and is named with that istep, i.e. (restart file name).istep.p where p is the
+        processor number. istep is the simulation hour when the time step multiplied by ReuseCount is one hour, and it continues across
+        restarts through Solver.CLM.IstepStart. If ReuseCount is greater than 1, n still counts istep (forcing steps), not
+        ParFlow time steps. When greater than 0 this key takes the place of DailyRST and WriteLastRST, which are ignored. The
+        default of 0 disables this option. istep is padded to five digits and uses more digits above 99999. Use this key instead of DailyRST=False when ReuseCount is greater
+        than 1, because DailyRST=False writes the state after the first ParFlow step of each istep rather than at its end.
+      default: 0
+      domains:
+        IntValue:
+          min_value: 0
         RequiresModule: CLM
 
     SingleFile:

@@ -257,6 +257,7 @@ typedef struct {
   int clm_write_logs;           /* NBE: Write the processor logs for CLM or not */
   int clm_last_rst;             /* NBE: Only write/overwrite one rst file or write a lot of them */
   int clm_daily_rst;            /* NBE: Write daily RST files or hourly */
+  int clm_rst_dump_interval;    /* Write RST files every n CLM steps, 0 = use clm_daily_rst */
   int clm_water_stress_type;    /* @RMM: switch for different RZ distribution after Ferguson et al EES 2016 */
 #endif
 
@@ -2821,6 +2822,7 @@ AdvanceRichards(PFModule * this_module, double start_time,      /* Starting time
                          public_xtra->clm_irr_thresholdtype, soi_z,
                          clm_next, clm_write_logs, clm_last_rst,
                          clm_daily_rst,
+                         public_xtra->clm_rst_dump_interval, clm_skip,
                          clm_water_stress_type,
                          public_xtra->clm_nz,
                          public_xtra->clm_nz,
@@ -5638,6 +5640,17 @@ SolverRichardsNewPublicXtra(char *name)
   switch_name = GetStringDefault(key, "True");
   switch_value = NA_NameToIndexExitOnError(switch_na, switch_name, key);
   public_xtra->clm_daily_rst = switch_value;
+
+  /* Option to write CLM restart files every n CLM steps (istep), numbered by
+   * istep. When set (> 0) this takes the place of DailyRST and WriteLastRST. */
+  sprintf(key, "%s.CLM.RSTDumpInterval", name);
+  public_xtra->clm_rst_dump_interval = GetIntDefault(key, 0);
+  if (public_xtra->clm_rst_dump_interval < 0)
+  {
+    char tmp_str[100];
+    sprintf(tmp_str, "%d", public_xtra->clm_rst_dump_interval);
+    InputError("Error: Invalid value <%s> for key <%s>, must be >= 0\n", tmp_str, key);
+  }
 
 
   // -------------------

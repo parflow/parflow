@@ -26,6 +26,7 @@ if(${PARFLOW_HAVE_CLM})
             clm_best_practices
             clm_best_practices_forest
             clm_restart
+            clm_rst_dump_interval
         )
 
         list(APPEND CLM_2D_TESTS clm_slope)
