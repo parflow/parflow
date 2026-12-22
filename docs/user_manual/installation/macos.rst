@@ -1,7 +1,7 @@
 MacOS Install Guide
 ===================
 
-MacOS 26.7 (Tahoe) — Apple or Intel chip. Originally by Nick Engdahl (nick.engdahl@wsu.edu).
+MacOS 26.7 (Tahoe) — Apple or Intel chip. Originally by Nick Engdahl.
 
 .. note::
 
@@ -22,7 +22,7 @@ Here we're going to briefly walk through the steps needed to install ParFlow on 
 
 Commands to be entered at the command line are shown in code blocks and can be copied and pasted. Sometimes double hyphens and quotes don't copy/paste well so you may need to go back and correct those.
 
-1.0 - Setting up Homebrew and the compilers
+Setting up Homebrew and the compilers
 -------------------------------------------
 
 Enable command line tools
@@ -92,7 +92,7 @@ Replace the 16 with your installed version of Homebrew:
 
    ls $(brew --prefix)/bin | grep '^g++-'
 
-2.0 - Defining necessary/helpful environment variables
+Defining necessary/helpful environment variables
 ------------------------------------------------------
 
 We're going to put everything we build into a single folder so we're not cluttering the system. We'll define a few environment variables. Environment variables may be in a different place depending on the shell you're using but the default is z-shell, which is what we'll assume you're using. In your text editor of choice (vim, for example), add the following variables to your ``.zshrc`` configuration file, which lives in your home folder (i.e. ``cd ~``):
@@ -115,7 +115,7 @@ We're going to put everything we build into a single folder so we're not clutter
 
 You can verify that the variables are defined using echo, for example ``echo $PARFLOW_DEP_DIR``.
 
-3.0 - Installing the NetCDF libraries
+Installing the NetCDF libraries
 -------------------------------------
 
 The NetCDF package available from Homebrew is missing features needed by the ParFlow NetCDF writer, so we build NetCDF from source against the parallel HDF5 installed above. NetCDF-C comes first
@@ -142,7 +142,7 @@ followed by NetCDF-Fortran
    make -j 3
    make install
 
-4.0 - Installing the Silo library
+Installing the Silo library
 ---------------------------------
 
 Silo version 4.12.0 is available from GitHub. The following commands download, build, and install it
@@ -156,7 +156,7 @@ Silo version 4.12.0 is available from GitHub. The following commands download, b
    ./configure --disable-silex --disable-hzip --disable-fpzip --enable-shared=yes --disable-fortran --with-readline=no --prefix=$PARFLOW_DEP_DIR
    make -j 3 install
 
-5.0 - Installing the Hypre library
+Installing the Hypre library
 ----------------------------------
 
 Hypre version 2.33.0 is also available from GitHub. It must be built with the MPI compiler wrappers so that it is linked to the same OpenMPI used by ParFlow
@@ -171,7 +171,7 @@ Hypre version 2.33.0 is also available from GitHub. It must be built with the MP
    CC=mpicc CXX=mpic++ FC=mpif77 F77=mpif90 ./configure --prefix=$PARFLOW_DEP_DIR
    make -j 3 install
 
-6.0 - Installing and testing ParFlow
+Installing and testing ParFlow
 ------------------------------------
 
 Installing with CMake
@@ -196,7 +196,7 @@ Some notes on those options:
 * The ``CC``, ``CXX``, ``F77``, and ``FC`` settings make sure that ParFlow is built with the OpenMPI compiler wrappers.
 * The ``TCL_*`` options point CMake at the TCL 8.6 installation we linked with Homebrew earlier, since CMake would otherwise have trouble locating it.
 * ``Python3_EXECUTABLE`` should point at the Python 3.13 installation you want to use (check with ``python3 --version``). If you don't need the Python module, set ``-DPARFLOW_ENABLE_PYTHON=FALSE`` and drop the ``Python3_EXECUTABLE`` option.
-* If you don't need NetCDF output you can omit ``-DNETCDF_DIR`` and ``-DPARFLOW_ENABLE_HDF5``, in which case step 3.0 can be skipped as well.
+* If you don't need NetCDF output you can omit ``-DNETCDF_DIR`` and ``-DPARFLOW_ENABLE_HDF5``, in which case the NetCDF step can be skipped as well.
 
 Then build and install
 
