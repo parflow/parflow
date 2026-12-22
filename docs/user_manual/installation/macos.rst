@@ -1,26 +1,29 @@
 MacOS Install Guide
 ===================
 
-MacOS 26.6 (Tahoe) — Apple or Intel chip. November 5, 2026. By Nick Engdahl (nick.engdahl@wsu.edu).
+MacOS 26.7 (Tahoe) — Apple or Intel chip. Originally by Nick Engdahl (nick.engdahl@wsu.edu).
 
-*Note: These instructions have been tested on Apple and Intel chips. The differences in the installation for each chip are noted inline below. This guide uses MacOS' native ``clang`` compiler as much as possible to avoid symbolic link issues that may arise when using gcc.* 
+.. note::
+
+   This guide follows the same recipe (compilers, libraries, and package versions) used by the ParFlow MacOS continuous integration workflow, ``.github/workflows/macos.yml``, which builds and tests ParFlow on ``macos-15``. If you run into problems, that file is the authoritative reference.
 
 Overview
 --------
 
 Here we're going to briefly walk through the steps needed to install ParFlow on MacOS. We'll be assuming some basic level of computational knowledge and familiarity with the command line in the interest of brevity. The steps we'll be following are:
 
-1. Setup the required compilers
-2. Install the CMake package
-3. Install OpenMPI
-4. Install Hypre library
-5. Install Silo library
-6. Install ParFlow
+1. Install Homebrew and the command line tools
+2. Install the compilers, CMake, OpenMPI, HDF5, TCL, and Python
+3. Define the environment variables used during the build
+4. Install the NetCDF libraries
+5. Install the Silo library
+6. Install the Hypre library
+7. Install and test ParFlow
 
-Commands to be entered at the command line are shown in code blocks and can be copied and pasted. Sometimes double hyphens and quotes don't copy/paste well so you may need to go back a correct those.
+Commands to be entered at the command line are shown in code blocks and can be copied and pasted. Sometimes double hyphens and quotes don't copy/paste well so you may need to go back and correct those.
 
-1.0 - Setting up the compilers
-------------------------------
+1.0 - Setting up Homebrew and the compilers
+-------------------------------------------
 
 Enable command line tools
 ~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -31,7 +34,7 @@ The first thing we need to do is install the necessary components so we can buil
 
    xcode-select --install
 
-(or 'sudo xcode-select --install' if necessary). Verify that the default compilers are working with
+(or ``sudo xcode-select --install`` if necessary). Verify that the default compilers are working with
 
 .. code-block:: none
 
@@ -43,205 +46,130 @@ The first thing we need to do is install the necessary components so we can buil
 
 If you see that, you're on your way (though your version may be different).
 
-Install gfortran
+Install Homebrew
 ~~~~~~~~~~~~~~~~
 
-There are a few ways to do this but the easiest is to use the pre-built binaries available at `HPC Sourceforge <http://hpc.sourceforge.net>`_ where you can select the version for your system. For reasons that will become clear later, we're ONLY going to get the gfortran package. This is the second link along each line, the filename starts with "gfortran" and is a compressed tarball. 
-
-**_If you are running a Mac with an Apple chip be sure to use the download link that specifically indicates that it is for an apple chip._ The other links are for an Intel chip. If you don't know which one, see the "About this Mac" information on your computer; choosing the right one is important to maximize performance.**
-
-For Macs with Intel chips
-^^^^^^^^^^^^^^^^^^^^^^^^^
-
-In terminal, navigate to your "Downloads" folder then type
+We'll use `Homebrew <https://brew.sh>`_ to install most of the prerequisites. If you don't already have it, follow the instructions on the Homebrew website, and make sure that ``brew`` is available in your shell (the installer prints the commands needed to add it to your ``PATH``). Then verify
 
 .. code-block:: none
 
-   sudo tar -xvf gfortran-10.2-bin.tar -C /.
+   brew --version
 
-which copies the pre-built binaries into /usr/local. If you downloaded a different version update the filename accordingly but that name is current as of December 2020. If the archive did not automatically expand you can run ``gunzip`` to expand it manually. Next, verify that the compiler is working with
+Install the compilers, CMake, MPI, HDF5, TCL, and Python
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-.. code-block:: none
-
-   gfortran -v
-   Using built-in specs.
-   COLLECT_GCC=gfortran
-   COLLECT_LTO_WRAPPER=/usr/local/libexec/gcc/x86_64-apple-darwin19/10.2.0/lto-wrapper
-   Target: x86_64-apple-darwin19
-   Configured with: ../gcc-10.2.0/configure --build=x86_64-apple-darwin19 --disable-nls --enable-checking=release --with-system-zlib --disable-multilib --with-sysroot=/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk --enable-languages=c,c++,fortran --with-gmp=/usr/local --with-mpc=/usr/local --with-mpfr=/usr/local
-   Thread model: posix
-   Supported LTO compression algorithms: zlib
-   gcc version 10.2.0 (GCC) 
-
-Your version info may differ. 
-
-For Macs with Apple chips
-^^^^^^^^^^^^^^^^^^^^^^^^^
-
-As of December 2020, the gfortran compiler tuned for Apple's ARM architecture doesn't have a version number right now and is labeled by the chip name "M1" but that might change so keep a sharp eye and adjust filenames as needed. Download it from the website, then, in terminal, navigate to your "Downloads" folder then type
+The CI workflow builds ParFlow with GCC and gfortran (rather than Apple's ``clang``) together with OpenMPI, parallel HDF5, and TCL 8. Install all of them with
 
 .. code-block:: none
 
-   sudo tar -xvf gfortran-m1-bin.tar -C /.
+   brew install gcc cmake open-mpi hdf5-mpi tcl-tk@8 python@3.13 rust
 
-which copies the pre-built binaries into /usr/local. If you downloaded a different version update the filename accordingly but that name is current as of December 2020. If the archive did not automatically expand you can run ``gunzip`` to expand it manually. Next, verify that the compiler is working with
-
-.. code-block:: none
-
-   gfortran -v
-   Using built-in specs.
-   COLLECT_GCC=gfortran
-   COLLECT_LTO_WRAPPER=/usr/local/libexec/gcc/aarch64-apple-darwin20/11.0.0/lto-wrapper
-   Target: aarch64-apple-darwin20
-   Configured with: ../gcc-darwin-arm64-master-wip-apple-si/configure --enable-languages=c++,fortran --with-sysroot=/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk --build=aarch64-apple-darwin20 --with-gmp=/usr/local --with-mpfr=/usr/local --with-mpc=/usr/local
-   Thread model: posix
-   Supported LTO compression algorithms: zlib
-   gcc version 11.0.0 20201128 (experimental) (GCC) 
-
-Again, your version info may differ. The important thing here is to verify the ``Target: aarch64-apple-darwin20`` which shows that this is for Apple's ARM chip.
-
-*Note: Your macOS might quarantine the files. In case you get a popup window saying "the file cannot be opened", you can fix this by running:*
+The ``gcc`` package provides ``gfortran``. Note that ParFlow requires TCL 8.x (``tcl-tk@8``), not the newer TCL 9 that is the default ``tcl-tk`` formula. Homebrew keeps ``tcl-tk@8`` "keg-only", so we need to link it so that CMake can find it
 
 .. code-block:: none
 
-   sudo xattr -dr com.apple.quarantine /usr/local/bin/gfortran /usr/local/libexec/gcc /usr/local/lib
+   brew link tcl-tk@8
 
-2.0 - CMake setup
------------------
+Python 3.13 is used by the CI workflow rather than more recent versions because the Numba library does not yet work with later versions. Python is only needed if you want to build the ParFlow Python module (see below).
 
-CMake is used to build the ParFlow package and can be used to build some of the supporting packages. It's not included with MacOS by default but is fairly simple to build. You can find the latest build on the CMake downloads page here: `CMake downloads <https://cmake.org/download/>`_
-
-Click on the "cmake-4.5.0-rc3.tar.gz" version to download it to "Downloads" and it should be unzipped automatically. Note that this is the source code NOT the pre-built binary. (This is the current latest build, you can also check the CMake version minimum required in the ParFlow repo).
-
-Build a "home" for ParFlow
-~~~~~~~~~~~~~~~~~~~~~~~~~~
-
-Since we're installing a bunch of stuff, it's often helpful not to clutter Downloads, so we'll make a folder to hold all our ParFlow things. In a terminal we'll do the following
+Verify that the MPI wrappers and Fortran compiler work
 
 .. code-block:: none
 
-   cd ~
-   mkdir PFTree
-   cd PFTree
+   mpicc -v
+   mpifort --version
+   ompi_info | head
 
-Do all the following from within "PFTree" to get CMake setup (update version numbers as needed)
-
-.. code-block:: none
-
-   cp ~/Downloads/cmake-4.5.0-rc3.tar .
-   tar -xvf cmake-4.5.0-rc3.tar
-   cd cmake-4.5.0-rc3
-   ./bootstrap 
-   make
-   sudo make install
-
-and that does it for CMake. 
-
-3.0 - OpenMPI installation
---------------------------
-
-Defining necessary/helpful environment variables
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-
-Before setting up OpenMPI were going to start adding a few things to the environment variables to make upgrading easier in the future. These first steps may seem abstract but you'll see later on where some of them are used. Environment variables may be in a different place depending on the shell you're using but the default is z-shell, which is what I'll assume you're using. In your text editor of choice (vim, for example), add the following variables to your ``.zshrc`` configuration file, which lives in your home folder (i.e. ``cd ~``):
+Note: make sure you are using the Homebrew gcc compilers with
 
 .. code-block:: none
 
-   export MPI_DIR=~/PFTree/OMPI-4.0.5
-   export MPI_RUN_DIR=~/PFTree/OMPI-4.0.5/bin
-   export HYPRE_DIR=~/PFTree/hypre
-   export SILO_DIR=~/PFTree/silo
-   export PARFLOW_DIR=~/PFTree/parflow
-   
-   export PATH=$MPI_RUN_DIR:$PATH
+   export OMPI_CC=gcc-16 OMPI_CXX=g++-16 OMPI_FC=gfortran
 
-That last line with PATH needs to be the last line in your .zshrc file. Next source it so the changes take effect
+Replace the 16 with your installed version of Homebrew:
+
+.. code-block:: none
+
+   ls $(brew --prefix)/bin | grep '^g++-'
+
+2.0 - Defining necessary/helpful environment variables
+------------------------------------------------------
+
+We're going to put everything we build into a single folder so we're not cluttering the system. We'll define a few environment variables. Environment variables may be in a different place depending on the shell you're using but the default is z-shell, which is what we'll assume you're using. In your text editor of choice (vim, for example), add the following variables to your ``.zshrc`` configuration file, which lives in your home folder (i.e. ``cd ~``):
+
+.. code-block:: none
+
+   export HOMEBREW_PREFIX=$(brew --prefix)
+   export PARFLOW_DEP_DIR=~/PFTree/depend
+   export PARFLOW_DIR=~/PFTree/install
+   export PATH=$PARFLOW_DEP_DIR/bin:$PATH
+   export LD_LIBRARY_PATH=$PARFLOW_DEP_DIR/lib64:$PARFLOW_DEP_DIR/lib:$LD_LIBRARY_PATH
+
+``PARFLOW_DEP_DIR`` is where the dependencies that we build from source (NetCDF, Silo, Hypre) get installed and ``PARFLOW_DIR`` is where ParFlow itself gets installed. Next source the file so the changes take effect and create the folders
 
 .. code-block:: none
 
    source ~/.zshrc
+   mkdir -p $PARFLOW_DEP_DIR/include $PARFLOW_DEP_DIR/lib $PARFLOW_DIR
+   cd ~/PFTree
 
-You can verify that those are defined using echo, for example ``echo $MPI_DIR``
+You can verify that the variables are defined using echo, for example ``echo $PARFLOW_DEP_DIR``.
 
-The variables we set here that involve MPI will be used presently and rest of those variables will be used a bit later. As we move through the installation you'll see some of those environment variables names pop up in the various configure commands; in each case you can change the path to one more to your liking, just be sure the path you create matches the defined variables or, at best, things won't be where you expect.
+3.0 - Installing the NetCDF libraries
+-------------------------------------
 
-Download and install OpenMPI
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-
-You can find OpenMPI on GitHub but as of today those tend to be developer versions and I'd suggest you only use that if you plan to work directly on OpenMPI. Fortunately for the rest of us, the ``Releases`` are very stable so we'll use the most recent at `OpenMPI downloads <https://www.open-mpi.org/software/ompi/>`_ which today is ``openmpi-4.0.5.tar.gz`` so go ahead and download that into "Downloads" paying attention to the extension of the file since there are multiple versions on the OpenMPI page. Next we'll navigate to PFTree and do the following
+The NetCDF package available from Homebrew is missing features needed by the ParFlow NetCDF writer, so we build NetCDF from source against the parallel HDF5 installed above. NetCDF-C comes first
 
 .. code-block:: none
 
    cd ~/PFTree
-   mv ~/Downloads/openmpi-4.0.5.tar . 
-   tar -xvf openmpi-4.0.5.tar
-   cd openmpi-4.0.5
-   ./configure --prefix=$MPI_DIR
-   make
+   mkdir netcdf-c
+   cd netcdf-c
+   curl -L https://github.com/Unidata/netcdf-c/archive/v4.10.0.tar.gz | tar --strip-components=1 -xz
+   CC=mpicc CPPFLAGS=-I$HOMEBREW_PREFIX/include LDFLAGS=-L$HOMEBREW_PREFIX/lib ./configure --prefix=$PARFLOW_DEP_DIR
+   make -j 3
    make install
 
-That installation can take a long time but afterwards it can be verified with 
-
-.. code-block:: none
-
-   ompi_info
-                    Package: Open MPI stan.marsh@Darsh-MacBook-Pro.local
-                             Distribution
-                   Open MPI: 4.0.5
-     Open MPI repo revision: v4.0.5
-      Open MPI release date: Aug 26, 2020
-   ...
-
-There's likely a TON of output from that command but I'm just showing the first few (top) lines. If you see something like that then you're ready to move on.
-
-One quick note: We're intentionally NOT installing OpenMPI in ``/usr/local`` so that multiple versions can co-exist. We've had some issues with incompatible versions. If you omit the ``--prefix=$MPI_DIR`` from the ``./configure`` command then the default installation path will be used instead and you also don't need the ``MPI_DIR`` and ``MPI_RUN_DIR`` environment variables.
-
-4.0 - Installing the Hypre library
-----------------------------------
-
-Hypre has been moved over to GitHub so we can just clone the repository and install that way. The following commands will get it done for you
+followed by NetCDF-Fortran
 
 .. code-block:: none
 
    cd ~/PFTree
-   git clone https://github.com/hypre-space/hypre.git --branch master --single-branch
-   cd hypre/src
-   ./configure --prefix=$HYPRE_DIR CC=$MPI_RUN_DIR/mpicc
-   make
+   mkdir netcdf-fortran
+   cd netcdf-fortran
+   curl -L https://github.com/Unidata/netcdf-fortran/archive/v4.6.1.tar.gz | tar --strip-components=1 -xz
+   CC=mpicc FC=mpifort CPPFLAGS=-I$PARFLOW_DEP_DIR/include LDFLAGS=-L$PARFLOW_DEP_DIR/lib ./configure --prefix=$PARFLOW_DEP_DIR
+   make -j 3
    make install
 
-The options passed to configure are important here as the latter points to a specific compiler version that is linked to OpenMPI. 
-
-5.0 - Installing the Silo library
+4.0 - Installing the Silo library
 ---------------------------------
 
-We have to download the Silo library the old fashioned way but the latest version can be found here `SILO download <https://wci.llnl.gov/simulation/computer-codes/silo/>`_ and I'm working with version 4.10.2. Assuming that's in "Downloads" the rest of what we need is
+Silo version 4.12.0 is available from GitHub. The following commands download, build, and install it
 
 .. code-block:: none
 
    cd ~/PFTree
-   cp ~/Downloads/silo-4.10.2.tar .
-   tar -xvf silo-4.10.2.tar
-   mv silo-4.10.2 silo
+   mkdir silo
    cd silo
-   ./configure --disable-silex
-   make
-   make install
+   curl -L https://github.com/LLNL/Silo/archive/refs/tags/4.12.0.tar.gz | tar --strip-components=1 -xz
+   ./configure --disable-silex --disable-hzip --disable-fpzip --enable-shared=yes --disable-fortran --with-readline=no --prefix=$PARFLOW_DEP_DIR
+   make -j 3 install
 
-The ``mv silo-4.10.2 silo`` line is technically optional, the key is that whatever this directory ends up being called needs to match your $SILO_DIR environment variable, so either 1) change the extracted directory name as shown here, or 2) update $SILO_DIR to match your particular version.
+5.0 - Installing the Hypre library
+----------------------------------
 
-A potential alternative
-~~~~~~~~~~~~~~~~~~~~~~~
-
-It may be possible that Silo doesn't feel like building with your default compiler, it didn't for me, but there's a fairly simple work around. If that happens to you, replace the last three sets of commands with the following
+Hypre version 2.33.0 is also available from GitHub. It must be built with the MPI compiler wrappers so that it is linked to the same OpenMPI used by ParFlow
 
 .. code-block:: none
 
-   ./configure --disable-silex CC=gfortran CXX=gfortran
-   make
-   make install
-
-Now, the astute observer will have noticed something a bit odd about the inline "CC" and "CXX" definitions, which set the C and C++ compilers to be used. Yes, that IS ``gfortran`` you see there, *not gcc*. I'm cheating a bit here but it's OK. As I said, the Silo build wasn't playing nice with the default ``clang`` compiler and if we were to use CC=gcc that can cause some issues because ``gcc`` actually points to ``clang`` by default in MacOS; this is the reason we *installed only gfortran* earlier. However, the ``gfortran`` we copied is actually built with support for C and C++ programs so we can just call it and it'll switch modes when it detects that this is not fortran source code. This way we don't have to mess with updating or changing symbolic links, which is overwriting Apple's links and making it easier for strange things to happen.
+   cd ~/PFTree
+   mkdir hypre
+   cd hypre
+   curl -L https://github.com/hypre-space/hypre/archive/v2.33.0.tar.gz | tar --strip-components=1 -xz
+   cd src
+   CC=mpicc CXX=mpic++ FC=mpif77 F77=mpif90 ./configure --prefix=$PARFLOW_DEP_DIR
+   make -j 3 install
 
 6.0 - Installing and testing ParFlow
 ------------------------------------
@@ -249,37 +177,59 @@ Now, the astute observer will have noticed something a bit odd about the inline 
 Installing with CMake
 ~~~~~~~~~~~~~~~~~~~~~
 
-CMake uses a separate build folder to "configure" everything, which is then copied to the "install" path after it all checks out. The complete set of instructions to build, install, and test are in the block below
-
-*Note: The cmake command below is really long so be sure to scroll over and copy the whole thing if you're wisely adopting the copy/paste route*
+CMake uses a separate build folder to "configure" everything, which is then copied to the "install" path after it all checks out. First, get the ParFlow source
 
 .. code-block:: none
 
    cd ~/PFTree
    git clone https://github.com/parflow/parflow.git --branch master --single-branch
-   mkdir build
-   cd build
-   cmake ../parflow -DCMAKE_INSTALL_PREFIX=$PARFLOW_DIR -DHYPRE_ROOT=$HYPRE_DIR -DPARFLOW_AMPS_LAYER=mpi1 -DPARFLOW_AMPS_SEQUENTIAL_IO=true -DPARFLOW_ENABLE_TIMING=true -DSILO_ROOT=$SILO_DIR -DPARFLOW_HAVE_CLM=ON
-   make 
-   make install
+   cd parflow
 
-Now, we're going to test ParFlow as the final step in the installation process. To do so, we'll use the built in test script
+Next, configure ParFlow. This is the same configuration used by the CI workflow (including NetCDF and the Python module, with CLM, timing, and sequential I/O enabled and the ``mpi1`` AMPS layer).
+
+.. code-block:: none
+
+   CC=mpicc CXX=mpicxx F77=mpif77 FC=mpif90 cmake -Bbuild -DCMAKE_BUILD_TYPE=Release -DPARFLOW_ENABLE_TIMING=TRUE -DPARFLOW_AMPS_LAYER=mpi1 -DPARFLOW_AMPS_SEQUENTIAL_IO=true -DPARFLOW_HAVE_CLM=ON -DHYPRE_ROOT=$PARFLOW_DEP_DIR -DSILO_ROOT=$PARFLOW_DEP_DIR -DNETCDF_DIR=$PARFLOW_DEP_DIR -DPARFLOW_ENABLE_HDF5=TRUE -DPARFLOW_ENABLE_PYTHON=TRUE -DPython3_EXECUTABLE=$(brew --prefix python@3.13)/bin/python3.13 -DCMAKE_INSTALL_PREFIX=$PARFLOW_DIR -DTCL_INCLUDE_PATH=$HOMEBREW_PREFIX/include -DTCL_LIBRARY=$HOMEBREW_PREFIX/lib/libtcl8.6.dylib -DTCL_TCLSH=$HOMEBREW_PREFIX/bin/tclsh8.6
+
+Some notes on those options:
+
+* The ``CC``, ``CXX``, ``F77``, and ``FC`` settings make sure that ParFlow is built with the OpenMPI compiler wrappers.
+* The ``TCL_*`` options point CMake at the TCL 8.6 installation we linked with Homebrew earlier, since CMake would otherwise have trouble locating it.
+* ``Python3_EXECUTABLE`` should point at the Python 3.13 installation you want to use (check with ``python3 --version``). If you don't need the Python module, set ``-DPARFLOW_ENABLE_PYTHON=FALSE`` and drop the ``Python3_EXECUTABLE`` option.
+* If you don't need NetCDF output you can omit ``-DNETCDF_DIR`` and ``-DPARFLOW_ENABLE_HDF5``, in which case step 3.0 can be skipped as well.
+
+Then build and install
+
+.. code-block:: none
+
+   cd build
+   make -j 3 install
+
+Testing ParFlow
+~~~~~~~~~~~~~~~
+
+Now, we're going to test ParFlow as the final step in the installation process. To do so, we'll use CTest from within the build folder
+
+.. code-block:: none
+
+   cd ~/PFTree/parflow/build
+   make test
+
+If the tests pass, you should be all set. Some tests need more MPI processes than your machine has cores (for example, 8 processes on a 6 core machine). If you see failures of that sort, tell OpenMPI to allow oversubscription and run the tests again
 
 .. code-block:: none
 
    export OMPI_MCA_rmaps_base_oversubscribe=1
    make test
 
-The ``OMPI_MCA_rmaps_base_oversubscribe`` setting allows OpenMPI to run tests that need more processes than your machine has cores. Without it, tests that require a processor topology larger than your hardware (for example, 8 processes on a 6 core machine) will fail. If those tests pass, you should be all set.
-
-If you run the tests without that setting, some of them will fail for that reason. To give you a better idea, at the end of make test you'll see something like this (at the bottom):
+Without that setting, you may see something like this at the bottom of the test output:
 
 .. code-block:: none
 
    97% tests passed, 7 tests failed out of 212
-   
+
    Total Test time (real) = 326.45 sec
-   
+
    The following tests FAILED:
    	100 - default_single.tcl_3_3_3 (Failed)
    	108 - default_richards.tcl_3_3_3 (Failed)
@@ -290,16 +240,14 @@ If you run the tests without that setting, some of them will fail for that reaso
    	175 - clm_slope.tcl_3_3_1 (Failed)
    Errors while running CTest
 
-Since this was run on an M1 chip (8 cores total; 4-high, 4-low), all the tests that require more than 8 cores failed; this is the expected behavior when oversubscription is not enabled. If you're on a Mac with an Apple chip you can also verify that it is running natively by opening ``Activity Monitor`` while the ``make test`` is running since that takes, in this case, 326 seconds. In ``Activity Monitor`` find ``parflow`` and look in the "Architecture" column. If it says "Apple" you're running natively on the ARM chip; if it says "Intel" in that column then you're running through the "Rosetta 2" binary translator/emulator. You might see the latter if you inadvertently installed an Intel version of GCC. As of December 2020, if you open ``Activity Monitor`` and there is no "Architecture" column, news flash: you're on an Intel Mac. 
-
 Optional cleanup
 ~~~~~~~~~~~~~~~~
 
-Since ParFlow is now configured in the location identified by your $PARFLOW_DIR the temporary build folder we made is no longer necessary and can be removed if you'd like. To do so, assuming you are in ``~/PFTree/build`` 
+Since ParFlow is now installed in the location identified by your ``$PARFLOW_DIR`` the temporary build folder we made is no longer necessary and can be removed if you'd like. To do so
 
 .. code-block:: none
 
-   cd ..
+   cd ~/PFTree/parflow
    rm -rf build
 
-and it is no more, though it's not really necessary to do this. There are also some tarball archives in ``~/PFTree`` and also in ``Downloads`` but since most of those are small I generally like to keep them so I know I have a complete set of working components.
+and it is no more, though it's not really necessary to do this.
