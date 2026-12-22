@@ -6284,6 +6284,34 @@ output is overwritten to time 00000 in *restart file name*.00000.p where
       pfset Solver.CLM.DailyRST    False     ## TCL syntax
       <runname>.Solver.CLM.DailyRST = False  ## Python syntax
 
+*integer* **Solver.CLM.RSTDumpInterval** 0 Write the ``CLM`` restart
+files every *n* ``CLM`` steps, where *n* is the value of this key. A file
+is written at the end of each step for which *istep* is a multiple of
+*n*, and is named with that step: *restart file name*.\ *istep*.\ *p*
+where *p* is the processor number. For example, a value of 6 writes
+``clm.rst.00006.0``, ``clm.rst.00012.0``, and so on. *istep* is the
+simulation hour when the time step multiplied by **ReuseCount** is one
+hour. If **ReuseCount** is greater than 1, the interval still counts
+*istep* (forcing steps), not ParFlow time steps. The numbering continues
+across restarts: with **Solver.CLM.IstepStart** = 8761 and an interval of
+24 the first file is number 8784. When this key is greater than 0 it
+takes the place of **DailyRST** and **WriteLastRST**, which are ignored.
+The default of 0 disables this option.
+
+To restart from one of these files set **Solver.CLM.IstepStart** to its
+*istep* plus one, set *startcode* and *clm_ic* to 1 in ``drv_clmin.dat``,
+and use the ParFlow pressure for the same time as the initial condition.
+Choose **TimingInfo.DumpInterval** so that pressure is also written at
+these times; note that pressure files are numbered by output count, which
+is not the hour unless pressure is written hourly.
+
+.. container:: list
+
+   ::
+
+      pfset Solver.CLM.RSTDumpInterval    24     ## TCL syntax
+      <runname>.Solver.CLM.RSTDumpInterval = 24  ## Python syntax
+
 *string* **Solver.CLM.SingleFile** False Controls whether ParFlow writes
 all ``CLM`` output variables as a single file per time step. When "True", 
 this combines the output of all the CLM output variables into a special 
