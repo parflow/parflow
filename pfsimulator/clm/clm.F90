@@ -23,7 +23,8 @@ snowage_tau0_vispf,snowage_tau0_nirpf,snowage_grain_growth_vispf,snowage_grain_g
 snowage_dirt_soot_vispf,snowage_dirt_soot_nirpf,snowage_reset_factorpf,                                    &
 interception_fpi_maxpf,fwet_exponentpf,stomata_schemepf,                                     &
 interception_schemepf,interception_tanh_alphapf,                                    &
-canopy_solvepf)
+canopy_solvepf,                                    &
+snow_water_seqpf,snow_water_sweepspf,coszen_methodpf)
 
   !=========================================================================
   !
@@ -216,6 +217,9 @@ canopy_solvepf)
   integer  :: interception_schemepf              ! interception: 0=CLM3, 1=CLM5Tanh
   real(r8) :: interception_tanh_alphapf          ! CLM5 tanh scaling coeff [-]
   integer  :: canopy_solvepf                     ! canopy temperature iteration: 0=Standard, 1=Damped (default)
+  integer  :: snow_water_seqpf                   ! snow meltwater routing: 0=Standard (default), 1=Sequential
+  integer  :: snow_water_sweepspf                ! routing sweeps per CLM step, default 1
+  integer  :: coszen_methodpf                    ! zenith angle: 0=EndOfStep (default), 1=MidStep, 2=StepMean
 
   ! local indices & counters
   integer  :: i,j,k,k1,j1,l1                     ! indices for local looping
@@ -627,6 +631,9 @@ canopy_solvepf)
            clm(t)%interception_scheme  = interception_schemepf
            clm(t)%interception_tanh_alpha = interception_tanh_alphapf
            clm(t)%canopy_solve = canopy_solvepf
+           clm(t)%snow_water_seq = snow_water_seqpf
+           clm(t)%snow_water_sweeps = snow_water_sweepspf
+           clm(t)%coszen_method = coszen_methodpf
 
            ! for irrigation
            clm(t)%irr_type           = irr_typepf

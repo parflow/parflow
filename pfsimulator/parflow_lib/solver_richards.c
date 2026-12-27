@@ -253,6 +253,9 @@ typedef struct {
   int clm_interception_scheme;     /* Interception scheme: 0=CLM3, 1=CLM5Tanh */
   double clm_interception_tanh_alpha; /* CLM5 tanh scaling coefficient [-] */
   int clm_canopy_solve;        /* canopy temperature iteration: 0=Standard, 1=Damped (default) */
+  int clm_snow_water_seq;        /* snow meltwater routing: 0=Standard (default), 1=Sequential */
+  int clm_snow_water_sweeps;        /* routing sweeps per CLM step, default 1 */
+  int clm_coszen_method;        /* zenith angle: 0=EndOfStep (default), 1=MidStep, 2=StepMean */
 
   int clm_reuse_count;          /* NBE: Number of times to use each CLM input */
   int clm_write_logs;           /* NBE: Write the processor logs for CLM or not */
@@ -2869,7 +2872,10 @@ AdvanceRichards(PFModule * this_module, double start_time,      /* Starting time
                          public_xtra->clm_stomata_scheme,
                          public_xtra->clm_interception_scheme,
                          public_xtra->clm_interception_tanh_alpha,
-                         public_xtra->clm_canopy_solve);
+                         public_xtra->clm_canopy_solve,
+                         public_xtra->clm_snow_water_seq,
+                         public_xtra->clm_snow_water_sweeps,
+                         public_xtra->clm_coszen_method);
 
             break;
           }
@@ -6003,6 +6009,28 @@ SolverRichardsNewPublicXtra(char *name)
     switch_name = GetStringDefault(key, "Damped");
     public_xtra->clm_canopy_solve = NA_NameToIndexExitOnError(canopy_solve_na, switch_name, key);
     NA_FreeNameArray(canopy_solve_na);
+  }
+
+  /* Snow meltwater routing and zenith angle options for long CLM steps */
+  {
+    NameArray snow_routing_na = NA_NewNameArray("Standard Sequential");
+    sprintf(key, "%s.CLM.SnowWaterRouting", name);
+    switch_name = GetStringDefault(key, "Standard");
+    public_xtra->clm_snow_water_seq = NA_NameToIndexExitOnError(snow_routing_na, switch_name, key);
+    NA_FreeNameArray(snow_routing_na);
+
+    sprintf(key, "%s.CLM.SnowWaterSweeps", name);
+    public_xtra->clm_snow_water_sweeps = GetIntDefault(key, 1);
+    if (public_xtra->clm_snow_water_sweeps < 1)
+    {
+      InputError("Invalid value for key <%s>%s", key, ", must be 1 or more");
+    }
+
+    NameArray coszen_na = NA_NewNameArray("EndOfStep MidStep StepMean");
+    sprintf(key, "%s.CLM.CoszenMethod", name);
+    switch_name = GetStringDefault(key, "EndOfStep");
+    public_xtra->clm_coszen_method = NA_NameToIndexExitOnError(coszen_na, switch_name, key);
+    NA_FreeNameArray(coszen_na);
   }
 
   /* IMF Write CLM as Silo (default=False) */

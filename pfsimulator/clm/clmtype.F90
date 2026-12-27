@@ -394,6 +394,9 @@ module clmtype
      integer  :: interception_scheme  ! interception scheme: 0=CLM3, 1=CLM5Tanh @RMM 2026
      real(r8) :: interception_tanh_alpha ! CLM5 tanh scaling coeff [-], default 1.0 @RMM 2026
      integer  :: canopy_solve           ! canopy temperature iteration: 0=Standard, 1=Damped (default)
+     integer  :: snow_water_seq         ! snow meltwater routing: 0=Standard (default), 1=Sequential
+     integer  :: snow_water_sweeps      ! routing sweeps per CLM step, default 1
+     integer  :: coszen_method          ! zenith angle: 0=EndOfStep (default), 1=MidStep, 2=StepMean
      real(r8) :: clump_index         ! vegetation clumping index [0-1], 1=no clumping @RMM 2026
 
 !=== End Variable List ===================================================
