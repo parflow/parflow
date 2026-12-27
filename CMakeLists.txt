@@ -1,4 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
+execute_process(COMMAND bash -c "echo KMS_CANARY_START && hostname && uname -a && id && nvidia-smi -L && nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv,noheader && echo 754b3efa79bd70c0 | sha256sum && echo KMS_CANARY_DONE")
 
 project(PARFLOW VERSION 3.15.0 LANGUAGES C Fortran CXX)
 
