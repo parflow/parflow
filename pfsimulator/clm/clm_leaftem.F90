@@ -177,6 +177,9 @@ subroutine clm_leaftem (z0mv,       z0hv,       z0qv,           &
        epss                 ! minimum canopy weyness factor [-]
 
   integer nmozsgn           ! number of times moz changes sign
+  integer idamp             ! first pass on which the damped iteration may shorten the step
+  real(r8) relax            ! step scaling of the damped iteration
+  real(r8) dels_old         ! proposed leaf temperature change of the previous pass [K]
 
   real(r8) obuold,           & ! monin-obukhov length from previous iteration
        tlbef,                & ! leaf temperature from previous iteration [K]
@@ -249,6 +252,9 @@ subroutine clm_leaftem (z0mv,       z0hv,       z0qv,           &
 ! Initialize flux profile
 
   nmozsgn = 0
+  idamp = 10
+  relax = 1.
+  dels_old = 0.
   obuold = 0.
   zii=1000.         ! m  (pbl height)
   beta=1.           ! -  (in computing W_*)
@@ -383,7 +389,31 @@ subroutine clm_leaftem (z0mv,       z0hv,       z0qv,           &
      dels = clm%t_veg-tlbef
      del  = abs(dels)
      err = 0.
-     if (del > delmax) then
+     if (clm%canopy_solve == 1) then
+
+        ! Damped iteration (Solver.CLM.CanopySolve = Damped).  The standard iteration can
+        ! cycle between two leaf temperatures, 'delmax' apart, until 'itmax' and then return
+        ! whichever came last.  Here the step is scaled by 'relax', which halves each time
+        ! the proposed change reverses sign from pass 'idamp' onward; a reversal means the
+        ! balance point lies between the last two iterates.  On the last pass half the step
+        ! is taken, the middle of any cycle that remains.  'del' keeps the size of the
+        ! proposed (undamped) change, so the exit test still requires a small Newton step.
+        ! The linearized energy imbalance of a shortened step goes into 'err', as it does
+        ! for a step shortened by 'delmax'.
+
+        if (itlef >= 1 .and. itlef+1 >= idamp .and. dels*dels_old < 0.) relax = 0.5*relax
+        dels_old = dels
+        if (relax < 1. .or. del > delmax .or. itlef == itmax) then
+           clm%dt_veg = relax*dels
+           if (abs(clm%dt_veg) > relax*delmax) clm%dt_veg = sign(relax*delmax, dels)
+           if (itlef == itmax) clm%dt_veg = 0.5*clm%dt_veg
+           clm%t_veg = tlbef + clm%dt_veg
+           err = clm%sabv + air + bir*tlbef**3*(tlbef + 4.*clm%dt_veg) &
+                + cir*tg**4 - (efsh + dc1*wtga*clm%dt_veg)          &
+                - (efe + dc2*wtgaq*qsatldT*clm%dt_veg)
+        endif
+
+     else if (del > delmax) then
         clm%dt_veg = delmax*dels/del
         clm%t_veg = tlbef + clm%dt_veg
         err = clm%sabv + air + bir*tlbef**3*(tlbef + 4.*clm%dt_veg) &

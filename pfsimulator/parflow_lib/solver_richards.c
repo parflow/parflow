@@ -252,6 +252,7 @@ typedef struct {
   int clm_stomata_scheme;          /* Stomatal model: 0=BallBerry, 1=Medlyn */
   int clm_interception_scheme;     /* Interception scheme: 0=CLM3, 1=CLM5Tanh */
   double clm_interception_tanh_alpha; /* CLM5 tanh scaling coefficient [-] */
+  int clm_canopy_solve;        /* canopy temperature iteration: 0=Standard, 1=Damped (default) */
 
   int clm_reuse_count;          /* NBE: Number of times to use each CLM input */
   int clm_write_logs;           /* NBE: Write the processor logs for CLM or not */
@@ -2867,7 +2868,8 @@ AdvanceRichards(PFModule * this_module, double start_time,      /* Starting time
                          public_xtra->clm_fwet_exponent,
                          public_xtra->clm_stomata_scheme,
                          public_xtra->clm_interception_scheme,
-                         public_xtra->clm_interception_tanh_alpha);
+                         public_xtra->clm_interception_tanh_alpha,
+                         public_xtra->clm_canopy_solve);
 
             break;
           }
@@ -5993,6 +5995,15 @@ SolverRichardsNewPublicXtra(char *name)
 
   sprintf(key, "%s.CLM.InterceptionTanhAlpha", name);
   public_xtra->clm_interception_tanh_alpha = GetDoubleDefault(key, 1.0);
+
+  /* Canopy (leaf) temperature iteration */
+  {
+    NameArray canopy_solve_na = NA_NewNameArray("Standard Damped");
+    sprintf(key, "%s.CLM.CanopySolve", name);
+    switch_name = GetStringDefault(key, "Damped");
+    public_xtra->clm_canopy_solve = NA_NameToIndexExitOnError(canopy_solve_na, switch_name, key);
+    NA_FreeNameArray(canopy_solve_na);
+  }
 
   /* IMF Write CLM as Silo (default=False) */
   sprintf(key, "%s.WriteSiloCLM", name);
