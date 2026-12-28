@@ -84,6 +84,9 @@ The CLM driver inputs and related files have been documented more clearly, and u
 #### CLM Canopy Hydrology Fix
 Dry vegetated canopies now continue to transpire when canopy water is zero, improving CLM physical behavior and reducing round-off or layout-dependent differences in regression results.
 
+#### CLM Canopy Temperature Iteration Fix
+The canopy (leaf) temperature iteration in `clm_leaftem` could cycle between two temperatures up to 1 K apart until its 40-pass cap and return whichever one the last pass produced. In single-column tests at 1 h time steps this happened in 4.1% of canopy solves (5,637 of 139,179 over 17 site-years) and in 11 to 16% at three semi-arid sites, and it made canopy fluxes in those steps sensitive to round-off. The new key `Solver.CLM.CanopySolve` selects the iteration. `Damped` (the default) halves the temperature step each time its sign reverses, from pass 10 onward, and takes half the step on the last pass. `Standard` is the earlier iteration. CLM results change slightly with the default (annual ET by 0.5 mm or less in the 12 flux-tower test cases); set `Solver.CLM.CanopySolve` to `Standard` to reproduce earlier results.
+
 #### CLM Restart Snow-Age Fix (#751)
 Fixed a restart inconsistency for `snowage_vis` and `snowage_nir` so CLM restart files more faithfully preserve snow aging state across stop/restart workflows.
 
