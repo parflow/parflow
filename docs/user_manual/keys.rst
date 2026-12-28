@@ -6951,6 +6951,28 @@ Default 1.0 matches CLM5. Only used when InterceptionScheme is CLM5Tanh.
       pfset Solver.CLM.InterceptionTanhAlpha 1.0             ## TCL syntax
       <runname>.Solver.CLM.InterceptionTanhAlpha = 1.0      ## Python syntax
 
+*string* **Solver.CLM.CanopySolve** Damped Selects the iteration that
+solves the canopy energy balance for the canopy (leaf) temperature.
+
+**Damped**:
+   Default. From pass 10 onward the temperature step is halved each time
+   its sign reverses, and the last allowed pass (pass 40) takes half the
+   step. If the iteration has not converged by the last pass, the result
+   is the middle of the remaining cycle.
+
+**Standard**:
+   The iteration used before this key existed. In some conditions it
+   cycles between two temperatures up to 1 K apart until pass 40 and
+   returns the last one, so canopy fluxes for that step depend on
+   round-off. Reproduces results from earlier versions.
+
+.. container:: list
+
+   ::
+
+      pfset Solver.CLM.CanopySolve Damped              ## TCL syntax
+      <runname>.Solver.CLM.CanopySolve = "Damped"     ## Python syntax
+
 
 .. _ParFlow NetCDF4 Parallel I/O:
 

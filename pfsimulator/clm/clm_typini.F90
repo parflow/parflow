@@ -360,6 +360,7 @@ subroutine clm_typini (ntiles, clm, istep_pf)
      clm(k)%stomata_scheme       = 0
      clm(k)%interception_scheme  = 0
      clm(k)%interception_tanh_alpha = NaN
+     clm(k)%canopy_solve = 1
 
   end do
 

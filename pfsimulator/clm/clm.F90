@@ -22,7 +22,8 @@ frac_sno_gamma_szapf,frac_sno_tau_szapf,                                        
 snowage_tau0_vispf,snowage_tau0_nirpf,snowage_grain_growth_vispf,snowage_grain_growth_nirpf,        &
 snowage_dirt_soot_vispf,snowage_dirt_soot_nirpf,snowage_reset_factorpf,                                    &
 interception_fpi_maxpf,fwet_exponentpf,stomata_schemepf,                                     &
-interception_schemepf,interception_tanh_alphapf)
+interception_schemepf,interception_tanh_alphapf,                                    &
+canopy_solvepf)
 
   !=========================================================================
   !
@@ -214,6 +215,7 @@ interception_schemepf,interception_tanh_alphapf)
   integer  :: stomata_schemepf                   ! stomatal model: 0=BallBerry, 1=Medlyn
   integer  :: interception_schemepf              ! interception: 0=CLM3, 1=CLM5Tanh
   real(r8) :: interception_tanh_alphapf          ! CLM5 tanh scaling coeff [-]
+  integer  :: canopy_solvepf                     ! canopy temperature iteration: 0=Standard, 1=Damped (default)
 
   ! local indices & counters
   integer  :: i,j,k,k1,j1,l1                     ! indices for local looping
@@ -624,6 +626,7 @@ interception_schemepf,interception_tanh_alphapf)
            clm(t)%stomata_scheme       = stomata_schemepf
            clm(t)%interception_scheme  = interception_schemepf
            clm(t)%interception_tanh_alpha = interception_tanh_alphapf
+           clm(t)%canopy_solve = canopy_solvepf
 
            ! for irrigation
            clm(t)%irr_type           = irr_typepf
