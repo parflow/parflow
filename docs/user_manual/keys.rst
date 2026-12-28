@@ -6951,6 +6951,86 @@ Default 1.0 matches CLM5. Only used when InterceptionScheme is CLM5Tanh.
       pfset Solver.CLM.InterceptionTanhAlpha 1.0             ## TCL syntax
       <runname>.Solver.CLM.InterceptionTanhAlpha = 1.0      ## Python syntax
 
+*string* **Solver.CLM.CanopySolve** Damped Selects the iteration that
+solves the canopy energy balance for the canopy (leaf) temperature.
+
+**Damped**:
+   Default. From pass 10 onward the temperature step is halved each time
+   its sign reverses, and the last allowed pass (pass 40) takes half the
+   step. If the iteration has not converged by the last pass, the result
+   is the middle of the remaining cycle.
+
+**Standard**:
+   The iteration used before this key existed. In some conditions it
+   cycles between two temperatures up to 1 K apart until pass 40 and
+   returns the last one, so canopy fluxes for that step depend on
+   round-off. Reproduces results from earlier versions.
+
+.. container:: list
+
+   ::
+
+      pfset Solver.CLM.CanopySolve Damped              ## TCL syntax
+      <runname>.Solver.CLM.CanopySolve = "Damped"     ## Python syntax
+
+*string* **Solver.CLM.SnowWaterRouting** Standard Selects how meltwater
+moves through the snow layers within one CLM step.
+
+**Standard**:
+   Default, existing behavior. The liquid fraction of each snow layer is
+   computed once at the start of the step, so water moves down at most
+   one layer per step. A pack with five layers needs five steps to pass
+   meltwater from the top layer to the soil, which delays melt-out more
+   at long time steps than at short ones.
+
+**Sequential**:
+   The liquid fraction of a layer is recomputed after the layer receives
+   water from the layer above. Liquid above the holding capacity of each
+   layer can reach the soil within the step. The holding capacity, the
+   impermeable-layer test and the pore-space limit are unchanged.
+
+.. container:: list
+
+   ::
+
+      pfset Solver.CLM.SnowWaterRouting Sequential              ## TCL syntax
+      <runname>.Solver.CLM.SnowWaterRouting = "Sequential"     ## Python syntax
+
+*integer* **Solver.CLM.SnowWaterSweeps** 1 Number of times the snow
+meltwater routing sweep runs within one CLM step. The default of 1 is the
+existing behavior. With Standard routing, a value equal to the largest
+number of snow layers (5) lets meltwater cross the pack in one step.
+
+.. container:: list
+
+   ::
+
+      pfset Solver.CLM.SnowWaterSweeps 1              ## TCL syntax
+      <runname>.Solver.CLM.SnowWaterSweeps = 1       ## Python syntax
+
+*string* **Solver.CLM.CoszenMethod** EndOfStep Selects the cosine of the
+solar zenith angle that CLM uses for a time step. The choice matters
+more as the step grows, because the hour angle advances 15 degrees in
+one hour.
+
+**EndOfStep**:
+   Default, existing behavior. The cosine is evaluated at the end of the
+   step.
+
+**MidStep**:
+   The cosine is evaluated at the middle of the step.
+
+**StepMean**:
+   The mean of the cosine over the sunlit part of the step. At sunrise
+   and sunset steps the mean is taken over the sunlit interval only.
+
+.. container:: list
+
+   ::
+
+      pfset Solver.CLM.CoszenMethod StepMean              ## TCL syntax
+      <runname>.Solver.CLM.CoszenMethod = "StepMean"     ## Python syntax
+
 
 .. _ParFlow NetCDF4 Parallel I/O:
 

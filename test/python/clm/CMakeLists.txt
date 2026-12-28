@@ -25,6 +25,8 @@ if(${PARFLOW_HAVE_CLM})
             clm_clean_defaults
             clm_best_practices
             clm_best_practices_forest
+            clm_canopy_solve_standard
+            clm_snow_routing_coszen
             clm_restart
         )
 

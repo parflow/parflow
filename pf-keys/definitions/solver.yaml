@@ -1064,6 +1064,62 @@ Solver:
           max_value: 1.0
         RequiresModule: CLM
 
+    CanopySolve:
+      help: >
+        [Type: string] Selects the iteration for the canopy (leaf) temperature. Standard is the
+        previous iteration, which in some conditions cycles between two temperatures until the
+        40-pass cap and returns the last one. Damped halves the temperature step each time its
+        sign reverses, from pass 10 onward, and on the last pass takes half the step, so the
+        result is the middle of any remaining cycle. Damped is the default; Standard reproduces
+        results from before this key existed.
+      default: Damped
+      domains:
+        EnumDomain:
+          enum_list:
+            - Standard
+            - Damped
+        RequiresModule: CLM
+
+    SnowWaterRouting:
+      help: >
+        [Type: string] Selects how meltwater moves through the snow layers within one CLM
+        step. Standard computes each layer's liquid fraction once at the start of the step, so
+        water moves at most one layer per step. Sequential recomputes a layer's liquid fraction
+        after it receives water from the layer above, so liquid above the holding capacity can
+        reach the soil within the step.
+      default: Standard
+      domains:
+        EnumDomain:
+          enum_list:
+            - Standard
+            - Sequential
+        RequiresModule: CLM
+
+    SnowWaterSweeps:
+      help: >
+        [Type: int] Number of times the snow meltwater routing sweep runs per CLM step.
+        The default of 1 keeps the existing behavior. With Standard routing, a value equal to
+        the largest number of snow layers (5) lets meltwater cross the pack in one step.
+      default: 1
+      domains:
+        IntValue:
+          min_value: 1
+        RequiresModule: CLM
+
+    CoszenMethod:
+      help: >
+        [Type: string] Selects the cosine of the solar zenith angle used for a CLM step.
+        EndOfStep evaluates it at the end of the step (existing behavior). MidStep evaluates it
+        at the middle of the step. StepMean uses its mean over the sunlit part of the step.
+      default: EndOfStep
+      domains:
+        EnumDomain:
+          enum_list:
+            - EndOfStep
+            - MidStep
+            - StepMean
+        RequiresModule: CLM
+
     # -----------------------------------------------------------------------------
     # CLM input variables to write drv_clmin.dat (Input) and drv_vegp.dat (VegParams) files
     # -----------------------------------------------------------------------------

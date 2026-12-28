@@ -41,6 +41,8 @@ subroutine clm_hydro_snow(clm)
 !=== Local Variables =====================================================
 
   integer  j                         ! do loop/array indices
+  integer  isweep, nsweep            ! routing sweeps per step (Solver.CLM.SnowWaterSweeps)
+  real(r8) qout_tot                  ! water out of the snow bottom summed over sweeps (mm)
 
   real(r8) qin,                    & ! water flow into the elmement (mm/s)
        qout,                       & ! water flow out of the elmement (mm/s)
@@ -74,14 +76,24 @@ subroutine clm_hydro_snow(clm)
           (clm%qflx_rain_grnd + clm%qflx_dew_grnd - clm%qflx_evap_grnd)*clm%dtime
      clm%h2osoi_liq(clm%snl+1) = max(dble(0.), clm%h2osoi_liq(clm%snl+1))
      
+     ! Routing sweeps.  One sweep with liquid fractions from the start of the sweep is the
+     ! original scheme (Solver.CLM.SnowWaterRouting = Standard, SnowWaterSweeps = 1): water
+     ! received from the layer above cannot leave a layer in the same sweep, so meltwater
+     ! moves one layer per sweep.  Sequential routing recomputes a layer's liquid fraction
+     ! after it receives water from above.  More sweeps repeat the routing within the step.
+
+     nsweep = max(1, clm%snow_water_sweeps)
+     qout_tot = 0.
+     do isweep = 1, nsweep
+
      ! Porosity and partial volume
-     
+
      do j = clm%snl+1, 0
         vol_ice(j) = min(dble(1.), clm%h2osoi_ice(j)/(clm%dz(j)*denice))
         eff_porosity(j) = 1. - vol_ice(j)
         vol_liq(j) = min(eff_porosity(j),clm%h2osoi_liq(j)/(clm%dz(j)*denh2o))
      enddo
-     
+
      ! Capillary forces within snow are usually two or more orders of magnitude
      ! less than those of gravity. Only gravity terms are considered. 
      ! the genernal expression for water flow is "K * ss**3", however, 
@@ -89,10 +101,13 @@ subroutine clm_hydro_snow(clm)
      ! (not physically based) is introduced: 
      ! when the liquid water of layer exceeds the layer's holding 
      ! capacity, the excess meltwater adds to the underlying neighbor layer.
-     
+
      qin = 0.
      do j= clm%snl+1, 0
         clm%h2osoi_liq(j) = clm%h2osoi_liq(j) + qin
+        if (clm%snow_water_seq == 1) then
+           vol_liq(j) = min(eff_porosity(j),clm%h2osoi_liq(j)/(clm%dz(j)*denh2o))
+        endif
         if (j <= -1) then
            ! No runoff over snow surface, just ponding on surface
            if (eff_porosity(j)<clm%wimp .OR. eff_porosity(j+1)<clm%wimp) then
@@ -108,7 +123,11 @@ subroutine clm_hydro_snow(clm)
         clm%h2osoi_liq(j) = clm%h2osoi_liq(j) - qout
         qin = qout
      enddo
-     
+     qout_tot = qout_tot + qout
+
+     enddo   ! routing sweeps
+     qout = qout_tot
+
      qout_snowb = qout/clm%dtime
      clm%qflx_top_soil = qout_snowb
      

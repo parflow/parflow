@@ -5,6 +5,11 @@
 # are left at their default values, output is identical to unmodified CLM.
 # This ensures backward compatibility for existing workflows.
 #
+# The reference output was regenerated when Solver.CLM.CanopySolve = "Damped"
+# became the default canopy temperature iteration.  The reference from before
+# that change is kept in clm_canopy_solve_standard, which runs this case with
+# CanopySolve = "Standard".
+#
 # New keys tested (all at defaults):
 #   Rain-snow partitioning:
 #     Solver.CLM.SnowPartition = "CLM"

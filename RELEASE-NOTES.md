@@ -64,6 +64,9 @@ Version <TBD> introduces major enhancements <TBD>
 #### Compensatory Root Water Uptake (#718)
 ParFlow now supports compensatory root water uptake in CLM with `Solver.CLM.RZWaterStress = 2`, based on Li et al. (2001). This gives users an additional root-zone stress formulation that can better represent plant water uptake compensation across soil layers.
 
+#### CLM Snow Meltwater Routing and Zenith Angle Options for Long Time Steps
+Three new keys address a time-step dependence of CLM snowmelt. `Solver.CLM.SnowWaterRouting` selects how meltwater moves through the snow layers within a step. `Standard` (the default, existing behavior) computes each layer's liquid fraction once per step, so water moves down at most one layer per step and a five-layer pack needs five steps to drain. `Sequential` recomputes a layer's liquid fraction after it receives water from the layer above, so liquid above the holding capacity can reach the soil within the step. `Solver.CLM.SnowWaterSweeps` (default 1) repeats the routing sweep within a step. `Solver.CLM.CoszenMethod` selects the cosine of the solar zenith angle for a step: `EndOfStep` (the default, existing behavior), `MidStep`, or `StepMean`, the mean over the sunlit part of the step. In single-column tests at five SNOTEL site-years, melt-out at 1 h steps came 50 to 78 h later than at 15 min steps with the defaults, and 25 to 30 h later with `Sequential` and `StepMean`. All defaults keep existing results.
+
 #### Hydraulic Conductivity Equation Update (#734)
 The model equation used for hydraulic conductivity has been updated. Users may see changes in results for simulations that are sensitive to conductivity behavior, so this update is worth noting when comparing against older runs.
 
@@ -83,6 +86,9 @@ The CLM driver inputs and related files have been documented more clearly, and u
 
 #### CLM Canopy Hydrology Fix
 Dry vegetated canopies now continue to transpire when canopy water is zero, improving CLM physical behavior and reducing round-off or layout-dependent differences in regression results.
+
+#### CLM Canopy Temperature Iteration Fix
+The canopy (leaf) temperature iteration in `clm_leaftem` could cycle between two temperatures up to 1 K apart until its 40-pass cap and return whichever one the last pass produced. In single-column tests at 1 h time steps this happened in 4.1% of canopy solves (5,637 of 139,179 over 17 site-years) and in 11 to 16% at three semi-arid sites, and it made canopy fluxes in those steps sensitive to round-off. The new key `Solver.CLM.CanopySolve` selects the iteration. `Damped` (the default) halves the temperature step each time its sign reverses, from pass 10 onward, and takes half the step on the last pass. `Standard` is the earlier iteration. CLM results change slightly with the default (annual ET by 0.5 mm or less in the 12 flux-tower test cases); set `Solver.CLM.CanopySolve` to `Standard` to reproduce earlier results.
 
 #### CLM Restart Snow-Age Fix (#751)
 Fixed a restart inconsistency for `snowage_vis` and `snowage_nir` so CLM restart files more faithfully preserve snow aging state across stop/restart workflows.
