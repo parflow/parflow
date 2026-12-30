@@ -177,7 +177,7 @@ with SourceFileGenerator() as sfg:
 
     # Returns ||x||_{max} (PFVMaxNorm)
     create_kernel_func_and_reduction_wrapper(
-        sfg, ps.MaxReductionAssignment(r, sp.Max(x.center())), "VMaxNorm"
+        sfg, ps.MaxReductionAssignment(r, sp.Abs(x.center())), "VMaxNorm", has_init_val=True
     )
 
     # Returns sum_i (x_i * w_i)^2 (PFVWrmsNormHelper)

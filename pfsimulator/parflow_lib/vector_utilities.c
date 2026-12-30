@@ -820,11 +820,11 @@ double PFVDotProd(
     yp = SubvectorElt(y_sub, ix, iy, iz);
 
 #ifdef PARFLOW_HAVE_PYSTENCILS
-    sum = PyCodegen_VDotProd_wrapper(xp, yp,
-                                     nx, ny, nz,
-                                     1, nx_x, nx_x * ny_x,
-                                     1, nx_y, nx_y * ny_y,
-                                     VDotProductTimingIndex);
+    sum += PyCodegen_VDotProd_wrapper(xp, yp,
+                                      nx, ny, nz,
+                                      1, nx_x, nx_x * ny_x,
+                                      1, nx_y, nx_y * ny_y,
+                                      VDotProductTimingIndex);
 #else
     i_x = 0;
     i_y = 0;
@@ -893,7 +893,8 @@ double PFVMaxNorm(
 #ifdef PARFLOW_HAVE_PYSTENCILS
     max_val = PyCodegen_VMaxNorm_wrapper(xp,
                                          nx, ny, nz,
-                                         1, nx_x, nx_x * ny_x);
+                                         1, nx_x, nx_x * ny_x,
+                                         max_val);
 #else
     i_x = 0;
     BoxLoopReduceI1(max_val,
@@ -966,10 +967,10 @@ double PFVWrmsNorm(
     wp = SubvectorElt(w_sub, ix, iy, iz);
 
 #ifdef PARFLOW_HAVE_PYSTENCILS
-    sum = PyCodegen_VWrmsNormHelper_wrapper(wp, xp,
-                                            nx, ny, nz,
-                                            1, nx_w, nx_w * ny_w,
-                                            1, nx_x, nx_x * ny_x);
+    sum += PyCodegen_VWrmsNormHelper_wrapper(wp, xp,
+                                             nx, ny, nz,
+                                             1, nx_w, nx_w * ny_w,
+                                             1, nx_x, nx_x * ny_x);
 #else
     i_x = 0;
     i_w = 0;
@@ -1050,10 +1051,10 @@ double PFVWL2Norm(
     i_w = 0;
 
 #ifdef PARFLOW_HAVE_PYSTENCILS
-    sum = PyCodegen_VWrmsNormHelper_wrapper(wp, xp,
-                                            nx, ny, nz,
-                                            1, nx_w, nx_w * ny_w,
-                                            1, nx_x, nx_x * ny_x);
+    sum += PyCodegen_VWrmsNormHelper_wrapper(wp, xp,
+                                             nx, ny, nz,
+                                             1, nx_w, nx_w * ny_w,
+                                             1, nx_x, nx_x * ny_x);
 #else
     BoxLoopReduceI2(sum,
                     i, j, k, ix, iy, iz, nx, ny, nz,
@@ -1118,9 +1119,9 @@ double PFVL1Norm(
     xp = SubvectorElt(x_sub, ix, iy, iz);
 
 #ifdef PARFLOW_HAVE_PYSTENCILS
-    sum = PyCodegen_VL1Norm_wrapper(xp,
-                                    nx, ny, nz,
-                                    1, nx_x, nx_x * ny_x);
+    sum += PyCodegen_VL1Norm_wrapper(xp,
+                                     nx, ny, nz,
+                                     1, nx_x, nx_x * ny_x);
 #else
     i_x = 0;
     BoxLoopReduceI1(sum,
@@ -1213,13 +1214,18 @@ void PFVKINAtimesDQFusedReduce(
     vp = SubvectorElt(v_sub, ix, iy, iz);
     uscalep = SubvectorElt(uscale_sub, ix, iy, iz);
 
+    /* the wrapper overwrites its outputs, so accumulate over the subgrids here */
+    double sutsv_sub, vtv_sub, sq1norm_sub;
     PyCodegen_KINAtimesDQFusedReduce_wrapper(uscalep, uup, vp,
                                         nx, ny, nz,
                                         1, nx_uscale, nx_uscale * ny_uscale,
                                         1, nx_uu, nx_uu * ny_uu,
                                         1, nx_v, nx_v * ny_v,
-                                        sq1norm, sutsv, vtv,
+                                        &sq1norm_sub, &sutsv_sub, &vtv_sub,
                                         KINAtimesDQFusedReduceTimingIndex);
+    *sutsv += sutsv_sub;
+    *vtv += vtv_sub;
+    *sq1norm += sq1norm_sub;
   }
 
   result_invoice = amps_NewInvoice("%d%d%d", sutsv, vtv, sq1norm);
@@ -1282,7 +1288,7 @@ double PFVMin(
     {
 #ifdef PARFLOW_HAVE_PYSTENCILS
       min_val = PyCodegen_VSumNorm_wrapper(xp,
-                                           nx, ny, nz,
+                                           1, 1, 1,
                                            1, nx_x, nx_x * ny_x);
 #else
       i_x = 0;
@@ -1364,7 +1370,7 @@ double PFVMax(
     {
 #ifdef PARFLOW_HAVE_PYSTENCILS
       max_val = PyCodegen_VSumNorm_wrapper(xp,
-                                           nx, ny, nz,
+                                           1, 1, 1,
                                            1, nx_x, nx_x * ny_x);
 #else
       i_x = 0;
